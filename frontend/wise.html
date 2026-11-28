@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LoanWise — Underwriting Engine v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#F3F1EC; --panel:#FBF9F4; --panel-alt:#F6F3EC;
+  --ink:#152028; --ink-soft:#5C656C; --line:#D9D4C8;
+  --brand:#1C4E4A; --brand-dark:#163E3B; --brand-tint:#DFE8E6;
+  --good:#1F7A4D; --good-tint:#E8F4EE;
+  --warn:#B5751D; --warn-tint:#F8F0E3;
+  --bad:#C2412D; --bad-tint:#FDF7F5; --bad-line:#E8B8B0;
+  --radius:14px;
+  --shadow:0 0 0 1px rgba(21,32,40,.06), 0 1px 2px -1px rgba(21,32,40,.06), 0 2px 8px 0 rgba(21,32,40,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:3px;background:var(--brand);z-index:2000}
+h1,h2,h3,.display{font-family:'Instrument Serif',serif;font-weight:400;text-wrap:balance}
+.mono{font-family:'IBM Plex Mono',monospace}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+::selection{background:var(--brand-tint)}
+#app{min-height:100vh}
+.container{max-width:1180px;margin:0 auto;padding:0 28px}
+
+.topnav{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.brand .mark{width:32px;height:32px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#F4F7F6;font-family:'Instrument Serif',serif;font-size:16px}
+.navlinks{display:flex;gap:24px;font-size:14px;color:var(--ink-soft);font-weight:500}
+.btn{border:none;border-radius:10px;padding:11px 20px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.btn-primary{background:var(--brand);color:#F4F7F6}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+.btn-soft{background:var(--brand-tint);color:var(--brand-dark)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-block{width:100%;justify-content:center}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:8px}
+
+.hero{padding:64px 0 72px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);background:var(--brand-tint);display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:100px;margin-bottom:20px;font-weight:600}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--good)}
+.hero h1{font-size:46px;line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}
+.hero h1 .accent{color:var(--brand)}
+.hero p.lead{font-size:16px;color:var(--ink-soft);line-height:1.65;max-width:500px;margin:0 0 28px}
+.hero-ctas{display:flex;gap:12px;margin-bottom:36px;flex-wrap:wrap}
+.stat-row{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font-family:'Instrument Serif',serif;font-size:24px}
+.stat span{font-size:12px;color:var(--ink-soft)}
+
+.gauge-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow)}
+.phone-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.phone-head .label{font-size:13px;color:var(--ink-soft);font-weight:600}
+.badge-live{font-size:11px;font-weight:700;color:var(--good);background:var(--good-tint);padding:3px 9px;border-radius:100px;font-family:'IBM Plex Mono',monospace}
+.factor-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.factor-row:first-of-type{border-top:none}
+.pip{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pip.good{background:var(--good)} .pip.warn{background:var(--warn)} .pip.bad{background:var(--bad)}
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;margin:8px 0 16px}
+.gauge-num{font-family:'Instrument Serif',serif;position:relative}
+
+.trustbar{padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel)}
+.trustbar .container{display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px}
+.trust-item{font-size:13px;color:var(--ink-soft)}
+.trust-item b{color:var(--ink)}
+
+.how-section{padding:72px 0}
+.section-head{max-width:600px;margin:0 auto 40px;text-align:center}
+.section-head .eyebrow{margin-left:auto;margin-right:auto}
+.section-head h2{font-size:32px;margin:0 0 10px}
+.section-head p{color:var(--ink-soft);font-size:15px}
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.step-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 18px}
+.step-card .num{font-family:'IBM Plex Mono',monospace;color:var(--brand);font-weight:600;font-size:12px;margin-bottom:12px}
+.step-card h3{font-size:15px;margin:0 0 8px;font-family:'IBM Plex Sans',sans-serif;font-weight:600}
+.step-card p{font-size:13px;color:var(--ink-soft);line-height:1.55;margin:0}
+
+.samples{padding:0 0 72px}
+.samples h2{font-size:28px;margin:0 0 16px}
+.sample-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+footer{padding:32px 0;color:var(--ink-soft);font-size:13px;text-align:center;border-top:1px solid var(--line)}
+
+.form-shell{padding:40px 0 80px}
+.form-head{max-width:660px;margin:0 auto 22px}
+.form-head h1{font-size:28px;margin:0 0 6px}
+.form-head p{color:var(--ink-soft);font-size:13.5px;margin:0}
+.progress-track{max-width:660px;margin:0 auto 28px;display:flex;gap:6px}
+.progress-seg{flex:1;height:5px;border-radius:100px;background:var(--line);overflow:hidden}
+.progress-seg i{display:block;height:100%;background:var(--brand);width:0%;transition:width .3s}
+.form-layout{max-width:660px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:var(--shadow)}
+.step-title{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.step-title .step-badge{width:30px;height:30px;border-radius:8px;background:var(--brand-tint);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;font-family:'IBM Plex Mono',monospace}
+.step-title h2{font-size:20px;margin:0}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:4px}
+.field-grid.g3{grid-template-columns:1fr 1fr 1fr}
+.field{margin-bottom:16px}
+.field.full{grid-column:1 / -1}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+.field .hint{font-size:11.5px;color:#8A8F86;margin-top:5px}
+.field input,.field select{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);font-size:14px;color:var(--ink);background:#FFFEFA;transition:.15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-tint)}
+.field .prefix-wrap{position:relative}
+.field .prefix-wrap span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-soft);font-size:13px}
+.field .prefix-wrap input{padding-left:26px}
+.radio-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.radio-cards.cols3{grid-template-columns:1fr 1fr 1fr}
+.radio-cards.cols4{grid-template-columns:1fr 1fr 1fr 1fr}
+.radio-card{border:1.5px solid var(--line);border-radius:10px;padding:11px 10px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s;color:var(--ink-soft);text-align:center}
+.radio-card.active{border-color:var(--brand);color:var(--brand);background:var(--brand-tint)}
+.chip-toggle{border:1px solid var(--line);background:transparent;border-radius:100px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--ink-soft)}
+.chip-toggle.on{border-color:var(--brand);background:var(--brand-tint);color:var(--brand)}
+.form-nav{display:flex;justify-content:space-between;margin-top:24px}
+.review-row{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.review-row:first-child{border-top:none}
+.review-row .rk{color:var(--ink-soft)} .review-row .rv{font-weight:600}
+.subhead{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--brand);margin:18px 0 10px}
+.subhead:first-child{margin-top:0}
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;cursor:pointer;user-select:none}
+.toggle-row .trlabel{font-size:13px;font-weight:600}
+.switch{width:38px;height:22px;border-radius:100px;background:var(--line);position:relative;flex-shrink:0;transition:.15s}
+.switch.on{background:var(--brand)}
+.switch .knob{width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:.15s}
+.switch.on .knob{left:18px}
+
+.appshell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar .brand{margin-bottom:24px;padding:0 8px;font-size:16px}
+.sidenav button.sidebtn{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:2px;border:none;background:none;width:100%;text-align:left}
+.sidenav button.sidebtn:hover{background:#F3F0E8;color:var(--ink)}
+.sidenav button.sidebtn.active{background:var(--brand-tint);color:var(--brand)}
+.sidebar .logout{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.main{padding:28px 32px 60px;overflow-x:hidden}
+.main-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:14px}
+.main-head h1{font-size:28px;margin:0 0 4px}
+.main-head p{color:var(--ink-soft);font-size:13.5px;margin:0;max-width:560px}
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--brand);background:var(--brand-tint);display:inline-block;padding:3px 9px;border-radius:6px;font-weight:700;margin-bottom:8px}
+
+.grid3{display:grid;grid-template-columns:1.05fr 1fr .95fr;gap:16px;align-items:start}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.card h3{font-size:14.5px;margin:0 0 14px;font-family:'IBM Plex Sans',sans-serif;font-weight:600}
+.card h3 .sub{display:block;font-size:11.5px;color:var(--ink-soft);font-weight:500;margin-top:2px}
+
+.chance-pill{display:inline-block;font-weight:700;font-size:13px;padding:5px 13px;border-radius:100px}
+.chance-pill.Excellent,.chance-pill.Good{background:var(--good-tint);color:var(--good)}
+.chance-pill.Fair{background:var(--warn-tint);color:#8A5A14}
+.chance-pill.Poor,.chance-pill.Rejected{background:var(--bad-tint);color:var(--bad)}
+
+.breakdown-row{margin-bottom:13px}
+.breakdown-row .bh{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px}
+.breakdown-row .bh .bn{color:var(--ink-soft);cursor:help;border-bottom:1px dotted var(--line)}
+.breakdown-row .bh .bv{font-family:'IBM Plex Mono',monospace;font-weight:600}
+.breakdown-row .bw{font-size:10.5px;color:#8A8F86;margin-top:3px;font-family:'IBM Plex Mono',monospace}
+.bar-track{height:7px;border-radius:100px;background:var(--line);overflow:hidden}
+.bar-fill{height:100%;border-radius:100px}
+
+.whats-list{list-style:none;margin:0;padding:0}
+.whats-list li{font-size:13px;padding:5px 0;color:var(--ink-soft)}
+.whats-list .section-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
+.whats-list .section-tag.good{color:var(--good)} .whats-list .section-tag.bad{color:var(--bad)}
+.summary-row{display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
+.summary-row:first-child{border-top:none}
+.summary-row .sk{color:var(--ink-soft)} .summary-row .sv{font-weight:600;font-family:'IBM Plex Mono',monospace;font-size:12px}
+
+.critical-card{background:var(--bad-tint);border:1.5px solid var(--bad-line);border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.critical-card h4{margin:0 0 8px;color:var(--bad);font-size:13.5px}
+.critical-card ul{margin:0;padding-left:18px;font-size:13px;color:#8C3325;line-height:1.65}
+
+.priority-card{border:1.5px solid var(--line);border-radius:14px;padding:15px 17px;margin-bottom:12px}
+.priority-card .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px}
+.priority-card h4{margin:0;font-size:14px;font-family:'IBM Plex Sans',sans-serif}
+.impact-tag{font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:100px;white-space:nowrap}
+.impact-tag.High{background:var(--bad-tint);color:var(--bad)}
+.impact-tag.Medium{background:var(--warn-tint);color:#8A5A14}
+.impact-tag.Low{background:var(--good-tint);color:var(--good)}
+.priority-card p{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.55}
+.roadmap{position:relative;padding-left:26px}
+.roadmap::before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.rm-step{position:relative;padding-bottom:22px}
+.rm-step:last-child{padding-bottom:0}
+.rm-step::before{content:'';position:absolute;left:-26px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--brand);border:3px solid var(--brand-tint)}
+.rm-step .rmt{font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;margin-bottom:2px}
+.rm-step h4{margin:0;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif}
+
+.slider-field{margin-bottom:18px}
+.slider-field .sh{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px}
+.slider-field .sh b{font-family:'IBM Plex Mono',monospace;color:var(--brand)}
+input[type=range]{width:100%;accent-color:var(--brand);height:5px}
+.range-minmax{display:flex;justify-content:space-between;font-size:11px;color:#8A8F86;margin-top:4px}
+.emi-hero{background:var(--brand);color:#F4F7F6;border-radius:14px;padding:16px;margin-top:6px}
+.emi-hero .el{font-size:11.5px;opacity:.85;margin-bottom:4px}
+.emi-hero .ev{font-family:'Instrument Serif',serif;font-size:26px}
+.delta-up{color:var(--good);font-weight:700} .delta-down{color:var(--bad);font-weight:700}
+
+.chat-shell{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:start}
+.chat-window{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;height:540px}
+.chat-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.chat-avatar{width:36px;height:36px;border-radius:9px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#F4F7F6;font-family:'Instrument Serif',serif}
+.chat-head .cn{font-weight:700;font-size:14px} .chat-head .cs{font-size:11.5px;color:var(--good)}
+.chat-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:78%;padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.55}
+.msg.bot{background:#F0EEE6;align-self:flex-start;border-bottom-left-radius:4px}
+.msg.user{background:var(--brand);color:#F4F7F6;align-self:flex-end;border-bottom-right-radius:4px}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:100px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink-soft)}
+.chip:hover{border-color:var(--brand);color:var(--brand)}
+.chat-input{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+.chat-input input{flex:1;border:1.5px solid var(--line);border-radius:100px;padding:10px 16px;font-size:13px}
+.chat-input input:focus{outline:none;border-color:var(--brand)}
+.send-btn{width:40px;height:40px;border-radius:50%;background:var(--brand);color:#F4F7F6;border:none;display:flex;align-items:center;justify-content:center}
+
+.dtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.dtable th{text-align:left;color:var(--ink-soft);font-weight:700;padding:8px 10px;border-bottom:1.5px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.dtable td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.dtable tr:last-child td{border-bottom:none}
+.dtable .num{font-family:'IBM Plex Mono',monospace}
+.table-scroll{overflow-x:auto}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.check-item:first-child{border-top:none}
+.check-box{width:16px;height:16px;border-radius:4px;border:1.6px solid var(--line);flex-shrink:0;margin-top:1px}
+
+.fw-launcher{position:fixed;right:24px;bottom:88px;z-index:1000;width:56px;height:56px;border-radius:50%;border:none;background:var(--brand);color:#F4F7F6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:var(--shadow)}
+.fw-panel{position:fixed;right:24px;bottom:156px;z-index:1000;width:340px;max-width:calc(100vw - 40px);height:420px;max-height:calc(100vh - 180px);background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px -12px rgba(21,32,40,.22);display:flex;flex-direction:column;overflow:hidden}
+.fw-head{background:var(--brand);color:#F4F7F6;padding:14px 16px;display:flex;align-items:center;gap:10px}
+.fw-head .fw-av{width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif}
+.fw-head .fw-tt{font-weight:700;font-size:13px}
+.fw-head .fw-st{font-size:11px;opacity:.85}
+.fw-close{margin-left:auto;background:none;border:none;color:#F4F7F6;font-size:16px;padding:4px}
+.fw-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.fw-msg{max-width:84%;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.5}
+.fw-msg.bot{background:#F0EEE6;align-self:flex-start}
+.fw-msg.user{background:var(--brand);color:#F4F7F6;align-self:flex-end}
+.fw-chip-row{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;background:var(--bg)}
+.fw-chip{border:1px solid var(--line);background:#fff;border-radius:100px;padding:5px 10px;font-size:11px;font-weight:600;color:var(--ink-soft)}
+.fw-inputrow{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
+.fw-inputrow input{flex:1;border:1.5px solid var(--line);border-radius:100px;padding:9px 13px;font-size:12.5px}
+.fw-sendbtn{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#F4F7F6;border:none}
+
+pre.schema{max-height:320px;overflow:auto;background:var(--ink);color:#E8E4DC;border-radius:12px;padding:16px;font-size:11.5px;line-height:1.5;font-family:'IBM Plex Mono',monospace}
+.formula{border-top:1px solid var(--line);padding:12px 0}
+.formula:first-child{border-top:none;padding-top:0}
+.formula b{display:block;font-size:13.5px;margin-bottom:4px}
+.formula code{display:block;font-family:'IBM Plex Mono',monospace;font-size:12px;white-space:pre-wrap;margin-bottom:4px}
+.formula .note{font-size:12px;color:var(--ink-soft)}
+
+/* ---- Improve plan ---- */
+.imp-hero{margin-bottom:16px}
+.imp-top{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.imp-num .lbl{display:block;font-size:11px;color:var(--ink-soft);font-weight:600;margin-bottom:4px}
+.imp-num b{font-family:'Instrument Serif',serif;font-size:54px;line-height:1;font-weight:400;margin-right:10px}
+.imp-num b.up{color:var(--good)}
+.imp-arrow{font-size:26px;color:var(--ink-soft)}
+.imp-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.score-track{position:relative;height:12px;border-radius:100px;background:var(--line);margin:22px 0 6px;overflow:visible}
+.score-track .base{position:absolute;left:0;top:0;bottom:0;border-radius:100px;background:var(--brand)}
+.score-track .proj{position:absolute;left:0;top:0;bottom:0;border-radius:100px;background:var(--good);opacity:.35;transition:width .3s}
+.score-track .mk{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink-soft);opacity:.45}
+.track-labels{position:relative;height:16px;font-size:10.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace}
+.track-labels span{position:absolute;transform:translateX(-50%)}
+.imp-target{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13px}
+.imp-target .verdict{flex:1;min-width:220px;color:var(--ink-soft);line-height:1.5}
+.imp-target .verdict b{color:var(--ink)}
+.ladder-row{display:grid;grid-template-columns:26px 1fr 56px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.ladder-row:first-of-type{border-top:none}
+.ladder-row .sn{width:22px;height:22px;border-radius:50%;background:var(--brand-tint);color:var(--brand);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace}
+.ladder-row .lt{font-weight:600;margin-bottom:5px;line-height:1.3}
+.ladder-row .lt small{display:block;color:var(--ink-soft);font-weight:500;font-size:11px}
+.lbar{position:relative;height:8px;border-radius:100px;background:var(--line)}
+.lbar i{position:absolute;left:0;top:0;bottom:0;border-radius:100px;background:var(--brand)}
+.lbar i.gain{background:var(--good)}
+.lbar .mk{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--ink-soft);opacity:.4}
+.ladder-row .sc{text-align:right;font-family:'IBM Plex Mono',monospace;font-weight:600}
+.ladder-row .sc em{display:block;font-style:normal;font-size:10.5px;color:var(--good)}
+.ladder-row.reach{background:var(--good-tint);border-radius:10px;padding-left:8px;padding-right:8px}
+.ladder-row.off{opacity:.45}
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.act{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:15px 16px;background:var(--panel);transition:.15s}
+.act.done{border-color:var(--good);background:var(--good-tint)}
+.act-check{flex-shrink:0;width:22px;height:22px;border-radius:7px;border:1.8px solid var(--line);background:#FFFEFA;cursor:pointer;display:flex;align-items:center;justify-content:center;color:transparent;font-size:13px;font-weight:700;margin-top:1px;padding:0}
+.act.done .act-check{background:var(--good);border-color:var(--good);color:#fff}
+.act-body{flex:1;min-width:0}
+.act .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.act h4{margin:0;font-size:14px;font-family:'IBM Plex Sans',sans-serif;line-height:1.3}
+.lift{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;color:var(--good);white-space:nowrap}
+.lift.zero{color:var(--brand)}
+.act-meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.time-pill{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:100px;background:var(--brand-tint);color:var(--brand-dark)}
+.act p{margin:0 0 8px;font-size:12.5px;color:var(--ink-soft);line-height:1.55}
+.ba{display:flex;align-items:center;gap:8px;font-size:12px;font-family:'IBM Plex Mono',monospace;margin-bottom:6px;flex-wrap:wrap}
+.ba .from{color:var(--bad)} .ba .to{color:var(--good);font-weight:600} .ba .ar{color:var(--ink-soft)}
+.act .note{font-size:11.5px;color:var(--ink-soft);background:var(--panel-alt);border-radius:8px;padding:6px 9px;margin-bottom:8px;line-height:1.45}
+.act .try{font-size:12px;font-weight:600;color:var(--brand);background:none;border:none;padding:0;cursor:pointer}
+.act .try:hover{text-decoration:underline}
+.blocked{border:1.5px solid var(--bad-line);background:var(--bad-tint);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:12.5px;line-height:1.5}
+.blocked b{display:block;color:var(--bad);margin-bottom:2px;font-size:13px}
+@media(max-width:920px){.act-grid{grid-template-columns:1fr}.imp-actions{margin-left:0}.imp-num b{font-size:44px}}
+
+.mob-tabs{display:none}
+@media(max-width:920px){
+  .hero-grid{grid-template-columns:1fr} .steps-grid,.sample-grid{grid-template-columns:1fr 1fr}
+  .grid3,.grid2{grid-template-columns:1fr} .appshell{grid-template-columns:1fr} .sidebar{display:none}
+  .chat-shell{grid-template-columns:1fr} .field-grid,.field-grid.g3{grid-template-columns:1fr}
+  .radio-cards.cols3,.radio-cards.cols4{grid-template-columns:1fr 1fr}
+  .mob-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+  .mob-tabs button{flex-shrink:0;border:none;border-radius:100px;padding:10px 14px;font-size:12px;font-weight:600;background:var(--bg);color:var(--ink-soft);min-height:40px}
+  .mob-tabs button.active{background:var(--brand);color:#F4F7F6}
+}
+@media(max-width:640px){
+  .container{padding:0 16px}
+  .hero{padding:36px 0 48px}
+  .hero h1{font-size:32px}
+  .hero p.lead{font-size:15px}
+  .how-section{padding:48px 0}
+  .samples{padding:0 0 56px}
+  .steps-grid,.sample-grid{grid-template-columns:1fr}
+  .form-shell{padding:24px 0 72px}
+  .form-layout{padding:22px 16px}
+  .main{padding:18px 16px 88px}
+  .fw-launcher{right:16px;bottom:80px}
+  .fw-panel{right:12px;bottom:148px}
+  .stat-row{gap:18px}
+  .radio-card{min-height:44px;display:flex;align-items:center;justify-content:center}
+  .btn{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+.api-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;font-size:13px;margin-bottom:16px;border:1.5px solid var(--line);background:var(--panel)}
+.api-notice.ok{border-color:#A5D4BA;background:var(--good-tint);color:var(--good)}
+.api-notice.err{border-color:var(--bad-line);background:var(--bad-tint);color:var(--bad)}
+.api-notice.info{border-color:var(--brand-tint);background:var(--brand-tint);color:var(--brand-dark)}
+.api-notice button{background:none;border:none;font-weight:700;color:inherit;font-size:16px;line-height:1;padding:0 4px}
+.api-pill{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:4px 10px;border-radius:100px}
+.api-pill.up{background:var(--good-tint);color:var(--good)}
+.api-pill.down{background:var(--bad-tint);color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="js/api.js"></script>
+<script>
+/* LoanWise Underwriting Engine v3 — single-file, fully deterministic, no ML */
+
+const RETIREMENT_AGE = { salaried:60, "self-employed":65 };
+const EMPLOYER_BASE = { govt:95, mnc:86, sme:68, startup:54 };
+const EMPLOYER_LABELS = { govt:"Government / PSU", mnc:"MNC / Large Private", sme:"SME", startup:"Startup" };
+const CITY_TIER_FACTOR = { metro:1.15, tier2:1.00, tier3:0.85 };
+const CITY_TIER_LABELS = { metro:"Metro", tier2:"Tier-2", tier3:"Tier-3" };
+const COL_PER_DEPENDENT = { metro:12000, tier2:8000, tier3:5500 };
+const LOAN_TYPE_LABELS = { personal:"Personal Loan", home:"Home Loan", auto:"Auto Loan", education:"Education Loan" };
+const COLLATERAL_LABELS = { none:"Unsecured / None", financial:"Financial Collateral", residential:"Residential Real Estate", commercial:"Commercial Property", vehicle:"Vehicle" };
+const COLLATERAL_HAIRCUT = { financial:0.10, residential:0.05, commercial:0.15, vehicle:0.20 };
+const MAX_LTV = { financial:0.90, residential:0.80, commercial:0.70, vehicle:0.65 };
+const FOIR_CEILING = { personal:0.70, education:0.70, auto:0.75, home:0.80 };
+const EMPLOYMENT_TYPE_LABELS = { salaried:"Salaried", "self-employed":"Self-Employed", unemployed:"Unemployed / Student" };
+const ETB_PRODUCT_LABELS = { savings:"Savings account", salary:"Salary credit", fd:"Fixed deposit", credit_card:"Credit card", loan:"Existing loan", demat:"Demat / investments" };
+const COLLATERAL_FOR_LOAN = { personal:"none", education:"none", home:"residential", auto:"vehicle" };
+
+const WEIGHT_PROFILES = {
+  personal:  { income:.14, credit:.20, foir:.18, employment:.12, lacr:.10, abb:.10, utilization:.08, inquiries:.04, ageTenure:.04, ltv:0 },
+  home:      { income:.10, credit:.16, foir:.12, employment:.08, lacr:.08, abb:.08, utilization:.06, inquiries:.03, ageTenure:.04, ltv:.25 },
+  auto:      { income:.12, credit:.16, foir:.14, employment:.08, lacr:.06, abb:.08, utilization:.06, inquiries:.03, ageTenure:.04, ltv:.23 },
+  education: { income:.14, credit:.20, foir:.16, employment:.12, lacr:.10, abb:.08, utilization:.06, inquiries:.04, ageTenure:.10, ltv:0 },
+};
+const FACTOR_META = {
+  income:     { label:"Income Adequacy",        tip:"Assessed monthly income adjusted for city cost-of-living tier." },
+  credit:     { label:"Bureau Score",           tip:"Primary bureau; blended 65/35 only when both applicants clear policy." },
+  foir:       { label:"FOIR",                   tip:"Fixed Obligation to Income Ratio — EMIs, rent, dependent COL, new EMI." },
+  employment: { label:"Profile Stability",      tip:"Salaried: employer tier + tenure. Self-employed: vintage, ITR trend, PAT." },
+  lacr:       { label:"Liquid Asset Coverage",  tip:"(Savings + mutual funds + FDs) ÷ requested loan amount." },
+  abb:        { label:"ABB / EMI",              tip:"Six-month average bank balance relative to the proposed EMI." },
+  utilization:{ label:"Card Utilization",       tip:"Credit-card outstanding ÷ sanctioned limit. Penalty above 70%." },
+  inquiries:  { label:"Inquiry Recency",        tip:"Hard bureau inquiries in the last 6 months." },
+  ageTenure:  { label:"Age / Tenure Fit",       tip:"Does the contracted tenure end before category retirement age?" },
+  ltv:        { label:"Haircut LTV",            tip:"Loan ÷ haircut-adjusted collateral vs class max LTV." },
+};
+const SCORE_BANDS = [
+  { category:"Excellent", min:80, max:100, text:"Strong chance of approval at competitive pricing, subject to KYC and documentation." },
+  { category:"Good", min:62, max:79, text:"Approval is likely. A few factor lifts would move this into the top pricing band." },
+  { category:"Fair", min:40, max:61, text:"Borderline. Approval is possible on tighter terms if FOIR, bureau, or liquidity improve." },
+  { category:"Poor", min:21, max:39, text:"Approval is unlikely at these terms without resolving the drivers below." },
+  { category:"Rejected", min:0, max:20, text:"A hard policy rule fired. The file would be declined until that exception is cleared." },
+];
+const HARD_STOP_MATRIX = [
+  { id:"HS-DEF", name:"Default / settlement", trigger:"Primary default or written-off / settled history", cap:18 },
+  { id:"HS-DPD12", name:"Recent DPD", trigger:"Max DPD in last 12 months > 30 days", cap:18 },
+  { id:"HS-DPD24", name:"Historical DPD", trigger:"Max DPD in last 24 months > 60 days", cap:22 },
+  { id:"HS-BOUNCE", name:"EMI bounces", trigger:"Inward / outward EMI bounces in last 6 months > 2", cap:20 },
+  { id:"HS-CS", name:"Bureau floor", trigger:"Policy credit score (unblended if override) < 450", cap:22 },
+  { id:"HS-FOIR", name:"FOIR ceiling", trigger:"FOIR above product ceiling (70% unsecured / 75% auto / 80% home)", cap:28 },
+  { id:"HS-LTV", name:"LTV breach", trigger:"Haircut LTV exceeds collateral-class maximum", cap:22 },
+  { id:"HS-COLLATERAL", name:"Missing security", trigger:"Home or auto facility with no eligible collateral", cap:20 },
+  { id:"HS-LEVER", name:"Over-leverage", trigger:"Active loans ≥ 6", cap:32 },
+  { id:"HS-UNEMP", name:"Unemployed solo", trigger:"Unemployed applicant without a policy-clean co-applicant", cap:25 },
+  { id:"HS-VINTAGE", name:"Thin business vintage", trigger:"Self-employed vintage < 2 years and loan amount > ₹5L", cap:30 },
+  { id:"HS-COAPP", name:"Co-applicant policy", trigger:"Education loan (or unemployed) and co-applicant fails CS < 550 or default overlay", cap:22 },
+];
+const FORMULAS = [
+  { name:"Equated Monthly Instalment", expression:"EMI = P × r × (1+r)^n / ((1+r)^n − 1),  r = annualRate/12/100,  n = years×12", note:"Reducing-balance annuity. If r = 0, EMI = P / n." },
+  { name:"Assessed monthly income", expression:"Salaried: I = I_monthly + I_other.  Self-employed: I = 0.70 × (Turnover × NPM / 12) + I_other.  Unemployed: I = I_other.", note:"Self-employed PAT is haircut 30% for earnings volatility." },
+  { name:"Co-applicant policy overlay", expression:"Blend only if BOTH have CS ≥ 550 and defaultHistory = none. Then I_blended = I_p + 0.80×I_co and CS_blended = 0.65×CS_p + 0.35×CS_co. Otherwise no linear average.", note:"A weak party cannot be averaged away." },
+  { name:"FOIR", expression:"FOIR = (EMI_exist + EMI_cc + EMI_new + Rent + Dependents × COL_tier + OtherFixed) / I_blended", note:"COL_tier is ₹12,000 metro / ₹8,000 tier-2 / ₹5,500 tier-3 per dependent." },
+  { name:"LACR", expression:"LACR = (Savings + MutualFunds + FDs) / LoanAmount", note:"High liquidity is a positive factor, not a hard gate." },
+  { name:"ABB / EMI", expression:"ABB_ratio = AverageBankBalance_6m / EMI_new", note:"≥ 3.0 months of EMI is the top band." },
+  { name:"Card utilization", expression:"Util = CC_outstanding / CC_limit", note:"If limit is 0 and outstanding > 0, treated as 100%. Penalty above 70%." },
+  { name:"Haircut LTV", expression:"V_eff = CollateralValue × (1 − haircut). LTV = LoanAmount / V_eff. Breach if LTV > maxLTV_class.", note:"Haircuts: financial 10%, residential 5%, commercial 15%, vehicle 20%. Max LTV 90/80/70/65%." },
+  { name:"ETB multiplier", expression:"NTB: ×1.00. ETB: 1 + min(0.10, 0.02 × vintageYears), plus +1 pt per product (max +5).", note:"Applied after penalties, before hard-stop caps." },
+  { name:"Score pipeline", expression:"S = clamp((Σ score_i × w_i − penalties) × etbMultiplier + etbBonus, 0, 100). Then S' = min(S, each fired cap).", note:"Deterministic. No ML. Caps override the weighted score." },
+];
+
+const APPLICATION_JSON_SCHEMA = {
+  $schema:"https://json-schema.org/draft/2020-12/schema",
+  title:"LoanWise v3 Application",
+  type:"object",
+  additionalProperties:false,
+  required:["name","age","cityTier","customerType","employmentType","loanType","loanAmount","tenureYears","interestRate","creditScore"],
+  properties:{
+    name:{type:"string"}, age:{type:"integer",minimum:18,maximum:70}, city:{type:"string"},
+    cityTier:{enum:["metro","tier2","tier3"]}, customerType:{enum:["etb","ntb"]},
+    etbVintageYears:{type:"number",minimum:0}, etbProducts:{type:"array",items:{enum:["savings","salary","fd","credit_card","loan","demat"]}},
+    employmentType:{enum:["salaried","self-employed","unemployed"]}, employerCategory:{enum:["govt","mnc","sme","startup"]},
+    currentJobYears:{type:"number"}, totalWorkTenureYears:{type:"number"}, monthlyIncome:{type:"number"}, otherIncome:{type:"number"},
+    businessVintageYears:{type:"number"}, annualTurnover:{type:"number"}, netProfitMargin:{type:"number"}, itrGrowthYoy:{type:"number"},
+    monthlyRent:{type:"number"}, dependents:{type:"integer"}, existingEMI:{type:"number"}, creditCardEMI:{type:"number"},
+    otherFixedObligations:{type:"number"}, activeLoansCount:{type:"integer"}, defaultHistory:{enum:["none","settled","written_off"]},
+    hasCoApplicant:{type:"boolean"},
+    coApplicant:{type:"object",properties:{monthlyIncome:{type:"number"},creditScore:{type:"integer"},defaultHistory:{enum:["none","settled","written_off"]}}},
+    loanType:{enum:["personal","home","auto","education"]}, loanAmount:{type:"number"}, tenureYears:{type:"number"}, interestRate:{type:"number"},
+    collateralType:{enum:["none","financial","residential","commercial","vehicle"]}, collateralValue:{type:"number"},
+    creditScore:{type:"integer",minimum:300,maximum:900}, creditInquiries6m:{type:"integer"}, maxDpd12m:{type:"integer"}, maxDpd24m:{type:"integer"},
+    creditCardLimit:{type:"number"}, creditCardOutstanding:{type:"number"}, averageBankBalance:{type:"number"}, emiBounces6m:{type:"integer"},
+    savingsBalance:{type:"number"}, mutualFunds:{type:"number"}, fixedDeposits:{type:"number"}
+  }
+};
+
+function defaultApp(){
+  return {
+    name:"Ananya Mehta", age:34, city:"Mumbai", cityTier:"metro",
+    customerType:"etb", etbVintageYears:3, etbProducts:["salary","savings","fd"],
+    employmentType:"salaried", employerCategory:"mnc", currentJobYears:3, totalWorkTenureYears:8,
+    monthlyIncome:95000, otherIncome:5000,
+    businessVintageYears:0, annualTurnover:0, netProfitMargin:0, itrGrowthYoy:0,
+    monthlyRent:18000, dependents:1, existingEMI:12000, creditCardEMI:2000, otherFixedObligations:3000,
+    activeLoansCount:1, defaultHistory:"none",
+    hasCoApplicant:false, coApplicant:{ monthlyIncome:0, creditScore:700, defaultHistory:"none" },
+    loanType:"personal", loanAmount:700000, tenureYears:4, interestRate:13, collateralType:"none", collateralValue:0,
+    creditScore:712, creditInquiries6m:2, maxDpd12m:0, maxDpd24m:0,
+    creditCardLimit:180000, creditCardOutstanding:54000,
+    averageBankBalance:48000, emiBounces6m:0,
+    savingsBalance:120000, mutualFunds:90000, fixedDeposits:80000
+  };
+}
+const SAMPLE_STRONG = Object.assign(defaultApp(), {
+  name:"Karthik Iyer", age:41, city:"Bengaluru", customerType:"etb", etbVintageYears:7,
+  etbProducts:["salary","savings","fd","credit_card","demat"], employerCategory:"govt",
+  currentJobYears:9, totalWorkTenureYears:16, monthlyIncome:145000, otherIncome:12000,
+  monthlyRent:0, dependents:2, existingEMI:8000, creditCardEMI:0, otherFixedObligations:6000,
+  creditScore:792, creditInquiries6m:0, creditCardLimit:400000, creditCardOutstanding:48000,
+  averageBankBalance:160000, savingsBalance:400000, mutualFunds:650000, fixedDeposits:300000,
+  loanAmount:500000, tenureYears:3, interestRate:11.5
+});
+const SAMPLE_SELF = Object.assign(defaultApp(), {
+  name:"Rhea Kapoor", age:38, city:"Pune", cityTier:"tier2", customerType:"ntb", etbVintageYears:0, etbProducts:[],
+  employmentType:"self-employed", employerCategory:"sme", monthlyIncome:90000, otherIncome:0,
+  businessVintageYears:5, annualTurnover:18000000, netProfitMargin:11, itrGrowthYoy:8,
+  monthlyRent:22000, dependents:2, existingEMI:18000, creditCardEMI:4000, otherFixedObligations:5000, activeLoansCount:2,
+  loanType:"home", loanAmount:4500000, tenureYears:20, interestRate:8.9, collateralType:"residential", collateralValue:6800000,
+  creditScore:738, creditInquiries6m:1, creditCardLimit:250000, creditCardOutstanding:110000,
+  averageBankBalance:85000, savingsBalance:200000, mutualFunds:150000, fixedDeposits:400000
+});
+const SAMPLE_STRESSED = Object.assign(defaultApp(), {
+  name:"Vikram Shah", age:29, city:"Jaipur", cityTier:"tier2", customerType:"ntb", etbVintageYears:0, etbProducts:[],
+  employerCategory:"startup", currentJobYears:0.8, totalWorkTenureYears:3, monthlyIncome:52000, otherIncome:0,
+  monthlyRent:14000, dependents:1, existingEMI:16000, creditCardEMI:6000, otherFixedObligations:2000, activeLoansCount:4,
+  loanAmount:900000, tenureYears:5, interestRate:16, creditScore:628, creditInquiries6m:6, maxDpd12m:12,
+  creditCardLimit:80000, creditCardOutstanding:72000, averageBankBalance:9000, emiBounces6m:1,
+  savingsBalance:15000, mutualFunds:0, fixedDeposits:20000
+});
+
+const state = {
+  view:"landing", dashTab:"result", step:1,
+  data: defaultApp(),
+  simulator:null, chatLog:[], fwOpen:false, fwLog:[], showAmort:false, improveDone:{}, improveTarget:null,
+  dbIds: LoanWiseApi.emptyDbIds(), saving:false, loadingRecords:false,
+  apiHealthy:null, apiNotice:null, savedFiles:[], savedApplicants:[], appHistory:[]
+};
+
+function renderApiNotice(){
+  if(!state.apiNotice) return "";
+  return `<div class="api-notice ${state.apiNotice.type||"info"}"><span>${esc(state.apiNotice.text)}</span><button type="button" data-action="dismissNotice" aria-label="Dismiss">×</button></div>`;
+}
+
+async function refreshBackendDirectory(){
+  state.loadingRecords = true;
+  try{
+    await LoanWiseApi.health();
+    state.apiHealthy = true;
+    const [applicants, apps] = await Promise.all([
+      LoanWiseApi.listApplicants(),
+      LoanWiseApi.listLoanApplications()
+    ]);
+    state.savedApplicants = Array.isArray(applicants) ? applicants : [];
+    state.savedFiles = Array.isArray(apps) ? apps : [];
+  }catch(err){
+    state.apiHealthy = false;
+    state.savedApplicants = [];
+    state.savedFiles = [];
+  }finally{
+    state.loadingRecords = false;
+    render();
+  }
+}
+
+async function handleSaveToDatabase(moveToDashboard){
+  if(state.saving) return;
+  const d = state.data;
+  if(!d.name || !d.name.trim()){
+    state.apiNotice = { type:"err", text:"Please enter the applicant's full name before saving." };
+    render();
+    return;
+  }
+  state.saving = true;
+  state.apiNotice = null;
+  render();
+  try{
+    const uwResult = runUnderwriting(d);
+    const saved = await LoanWiseApi.saveFullApplication(d, uwResult, state.dbIds);
+    state.dbIds = saved.ids;
+    state.appHistory = saved.history || [];
+    state.apiHealthy = true;
+    state.apiNotice = {
+      type:"ok",
+      text:"Saved to MySQL — Applicant #"+saved.ids.applicantId+" · Application #"+saved.ids.applicationId+" · Underwriting #"+saved.ids.resultId+"."
+    };
+    if(moveToDashboard){
+      state.view="dashboard"; state.dashTab="result"; state.simulator=null; state.improveDone={}; state.improveTarget=null;
+    }
+    refreshBackendDirectory();
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to save application." };
+  }finally{
+    state.saving = false;
+    render();
+    if(moveToDashboard && state.view==="dashboard") window.scrollTo(0,0);
+  }
+}
+
+async function handleLoadApplication(applicationId, targetView){
+  if(state.loadingRecords || state.saving) return;
+  state.loadingRecords = true;
+  state.apiNotice = null;
+  render();
+  try{
+    const bundle = await LoanWiseApi.loadApplicationBundle(applicationId);
+    state.data = bundle.data;
+    state.dbIds = bundle.dbIds;
+    state.appHistory = bundle.history || [];
+    state.simulator = null; state.chatLog = []; state.improveDone = {}; state.improveTarget = null;
+    if(targetView==="form"){
+      state.view = "form"; state.step = 1;
+    }else{
+      state.view = "dashboard"; state.dashTab = "result";
+    }
+    state.apiNotice = { type:"ok", text:"Loaded Application #"+bundle.dbIds.applicationId+" from MySQL." };
+    window.scrollTo(0,0);
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to load application." };
+  }finally{
+    state.loadingRecords = false;
+    render();
+  }
+}
+
+async function handleDeleteApplication(applicationId, returnToLanding){
+  if(state.saving) return;
+  state.saving = true;
+  render();
+  try{
+    await LoanWiseApi.deleteLoanApplication(applicationId);
+    if(state.dbIds.applicationId === applicationId){
+      const keptApplicantId = returnToLanding ? null : state.dbIds.applicantId;
+      state.dbIds = LoanWiseApi.emptyDbIds();
+      state.dbIds.applicantId = keptApplicantId;
+      state.appHistory = [];
+    }
+    if(returnToLanding){
+      state.view = "landing";
+    }
+    state.apiNotice = { type:"ok", text:"Deleted Application #"+applicationId+" from MySQL." };
+    await refreshBackendDirectory();
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to delete application." };
+    render();
+  }finally{
+    state.saving = false;
+    render();
+  }
+}
+
+async function handleDeleteApplicant(applicantId){
+  if(state.saving) return;
+  state.saving = true;
+  render();
+  try{
+    await LoanWiseApi.deleteApplicant(applicantId);
+    if(state.dbIds.applicantId === applicantId){
+      state.dbIds = LoanWiseApi.emptyDbIds();
+      state.appHistory = [];
+    }
+    state.apiNotice = { type:"ok", text:"Deleted Applicant #"+applicantId+" and linked applications." };
+    await refreshBackendDirectory();
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to delete applicant." };
+    render();
+  }finally{
+    state.saving = false;
+    render();
+  }
+}
+
+async function handleNewLoanForApplicant(applicantId){
+  try{
+    const a = await LoanWiseApi.getApplicant(applicantId);
+    state.data = defaultApp();
+    state.data.name = a.name || "";
+    state.data.age = Number(a.age) || 30;
+    state.data.city = a.city || "";
+    state.data.cityTier = a.cityTier || "metro";
+    state.data.customerType = a.customerType || "ntb";
+    state.data.etbVintageYears = Number(a.etbVintageYears) || 0;
+    try{ state.data.etbProducts = a.etbProducts ? JSON.parse(a.etbProducts) : []; }catch(e){ state.data.etbProducts = []; }
+    state.dbIds = LoanWiseApi.emptyDbIds();
+    state.dbIds.applicantId = a.applicantId;
+    state.appHistory = [];
+    state.view = "form"; state.step = 2;
+    state.apiNotice = { type:"info", text:"Creating new loan application for existing Applicant #"+a.applicantId+" ("+a.name+")." };
+    render(); window.scrollTo(0,0);
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to load applicant." };
+    render();
+  }
+}
+
+async function handleUpdateApplicationStatus(){
+  const sel = document.getElementById("dash-status-select");
+  if(!sel || !state.dbIds.applicationId || state.saving) return;
+  const newStatus = sel.value;
+  const prevStatus = state.dbIds.applicationStatus || "SUBMITTED";
+  state.saving = true;
+  render();
+  try{
+    const updatedApp = await LoanWiseApi.updateLoanApplication(
+      state.dbIds.applicationId,
+      LoanWiseApi.toLoanApplicationPayload(state.dbIds.applicantId, state.data, newStatus)
+    );
+    state.dbIds.applicationStatus = updatedApp.applicationStatus;
+    await LoanWiseApi.createHistory(
+      LoanWiseApi.toHistoryPayload(state.dbIds.applicationId, "Status updated from dashboard", prevStatus, newStatus)
+    );
+    state.appHistory = await LoanWiseApi.getHistoryByApplication(state.dbIds.applicationId);
+    state.apiNotice = { type:"ok", text:"Status updated to "+newStatus+" and recorded in application history." };
+    refreshBackendDirectory();
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to update status." };
+  }finally{
+    state.saving = false;
+    render();
+  }
+}
+
+async function handleSaveSimulatorToDb(){
+  if(state.saving) return;
+  if(!state.dbIds.applicationId){
+    state.apiNotice = { type:"err", text:"Save the application from the wizard or Decision tab first before saving EMI scenarios." };
+    render();
+    return;
+  }
+  const s = state.simulator || state.data;
+  state.saving = true;
+  render();
+  try{
+    const r = runUnderwriting(s);
+    const emiPayload = LoanWiseApi.toEmiPayload(state.dbIds.applicationId, s, r);
+    const savedEmi = state.dbIds.calculationId
+      ? await LoanWiseApi.updateEmi(state.dbIds.calculationId, emiPayload)
+      : await LoanWiseApi.createEmi(emiPayload);
+    state.dbIds.calculationId = savedEmi.calculationId;
+    await LoanWiseApi.createHistory(
+      LoanWiseApi.toHistoryPayload(
+        state.dbIds.applicationId,
+        "Saved EMI scenario ("+fmtINR(r.metrics.emiNew)+"/mo @ "+s.interestRate+"% for "+s.tenureYears+"y)",
+        state.dbIds.applicationStatus,
+        state.dbIds.applicationStatus
+      )
+    );
+    state.appHistory = await LoanWiseApi.getHistoryByApplication(state.dbIds.applicationId);
+    state.apiNotice = { type:"ok", text:"Saved EMI Calculation #"+savedEmi.calculationId+" ("+fmtINR(savedEmi.emi)+"/mo) to MySQL." };
+  }catch(err){
+    state.apiNotice = { type:"err", text: err.details || err.message || "Failed to save EMI calculation." };
+  }finally{
+    state.saving = false;
+    render();
+  }
+}
+
+function clamp(n,a,b){ return Math.min(b, Math.max(a,n)); }
+function computeEMI(P, annual, years){
+  const r = annual/12/100, n = years*12;
+  if(n<=0) return 0;
+  if(r===0) return P/n;
+  const pow = Math.pow(1+r,n);
+  return P*r*pow/(pow-1);
+}
+function buildAmortization(P, annual, years){
+  const r = annual/12/100, emi = computeEMI(P, annual, years);
+  let balance = P, rows = [];
+  for(let y=1;y<=years;y++){
+    let yp=0, yi=0;
+    for(let m=1;m<=12;m++){
+      const interest = balance*r;
+      const prin = emi - interest;
+      balance = Math.max(0, balance - prin);
+      yp += prin; yi += interest;
+    }
+    rows.push({ year:y, principalPaid:yp, interestPaid:yi, balance });
+  }
+  return rows;
+}
+function assessedMonthlyIncome(d){
+  const other = Number(d.otherIncome)||0;
+  if(d.employmentType==="unemployed") return other;
+  if(d.employmentType==="self-employed"){
+    const pat = (Number(d.annualTurnover)*(Number(d.netProfitMargin)/100))/12;
+    const bankable = pat>0 ? 0.70*pat : (Number(d.monthlyIncome)||0);
+    return bankable + other;
+  }
+  return (Number(d.monthlyIncome)||0) + other;
+}
+function isClean(cs, def){ return Number(cs)>=550 && def==="none"; }
+function resolveCoApplicant(d){
+  const primary = assessedMonthlyIncome(d);
+  const notes = [];
+  if(!d.hasCoApplicant) return { status:"none", blendedIncome:primary, blendedCredit:Number(d.creditScore), notes };
+  const pClean = isClean(d.creditScore, d.defaultHistory);
+  const cClean = isClean(d.coApplicant.creditScore, d.coApplicant.defaultHistory);
+  if(pClean && cClean){
+    notes.push("Co-applicant cleared policy (CS ≥ 550, no default). Income blended at 80%; bureau blended 65/35.");
+    return {
+      status:"blended",
+      blendedIncome: primary + 0.80*Number(d.coApplicant.monthlyIncome),
+      blendedCredit: Math.round(0.65*Number(d.creditScore) + 0.35*Number(d.coApplicant.creditScore)),
+      notes
+    };
+  }
+  notes.push("Co-applicant policy overlay: at least one party has CS < 550 or a default/settlement. Linear averaging is disabled.");
+  return { status:"rejected", blendedIncome:primary, blendedCredit:Number(d.creditScore), notes };
+}
+function dependentCol(d){ return Number(d.dependents)*COL_PER_DEPENDENT[d.cityTier]; }
+function existingFixed(d){
+  return Number(d.existingEMI)+Number(d.creditCardEMI)+Number(d.monthlyRent)+dependentCol(d)+Number(d.otherFixedObligations);
+}
+function liquidAssets(d){ return Number(d.savingsBalance)+Number(d.mutualFunds)+Number(d.fixedDeposits); }
+function ltvInputs(d){
+  const type = d.collateralType;
+  if(type==="none" || Number(d.collateralValue)<=0) return { applicable:false, type:null, maxLtv:null, effective:null, ltv:null };
+  const haircut = COLLATERAL_HAIRCUT[type];
+  const maxLtv = MAX_LTV[type];
+  const effective = Number(d.collateralValue)*(1-haircut);
+  const ltv = effective>0 ? Number(d.loanAmount)/effective : 99;
+  return { applicable:true, type, haircut, maxLtv, effective, ltv };
+}
+
+function scoreIncome(v){ if(v>=150000)return 95; if(v>=100000)return 85; if(v>=70000)return 75; if(v>=50000)return 62; if(v>=30000)return 48; return 28; }
+function scoreCredit(cs){ if(cs>=780)return 95; if(cs>=720)return 85; if(cs>=670)return 70; if(cs>=600)return 52; if(cs>=500)return 32; return 14; }
+function scoreFoir(f){ if(f<=.30)return 95; if(f<=.40)return 82; if(f<=.50)return 68; if(f<=.55)return 50; if(f<=.65)return 32; return 14; }
+function scoreLacr(x){ if(x>=1)return 95; if(x>=.50)return 82; if(x>=.30)return 68; if(x>=.15)return 50; if(x>=.05)return 35; return 18; }
+function scoreAbb(x){ if(x>=3)return 95; if(x>=2)return 80; if(x>=1.5)return 65; if(x>=1)return 48; if(x>=.5)return 30; return 14; }
+function scoreUtil(u){ if(u<=.30)return 95; if(u<=.50)return 78; if(u<=.70)return 55; if(u<=.90)return 32; return 14; }
+function scoreInq(n){ if(n<=1)return 95; if(n<=3)return 70; if(n<=5)return 45; return 18; }
+function scoreLtv(ltv, max){ const ratio = max>0 ? ltv/max : 99; if(ratio<=.70)return 95; if(ratio<=.85)return 80; if(ratio<=.95)return 62; if(ratio<=1)return 42; return 15; }
+function scoreEmployment(d){
+  if(d.employmentType==="unemployed") return 12;
+  if(d.employmentType==="self-employed"){
+    const v = Number(d.businessVintageYears);
+    let s = v>=8?92:v>=5?82:v>=3?70:v>=2?50:25;
+    const g = Number(d.itrGrowthYoy); s += g>=15?12:g>=5?6:g>=0?0:-18;
+    const n = Number(d.netProfitMargin); s += n>=18?10:n>=10?5:n>=5?0:-10;
+    return clamp(s,10,97);
+  }
+  let base = EMPLOYER_BASE[d.employerCategory] ?? 40;
+  const cur = Number(d.currentJobYears);
+  if(cur<1) base -= 12; else if(cur<2) base -= 2; else if(cur<5) base += 8; else base += 14;
+  const tot = Number(d.totalWorkTenureYears);
+  if(tot<2) base -= 8; else if(tot<5) base += 4; else if(tot<10) base += 8; else base += 12;
+  return clamp(base,8,97);
+}
+function scoreAgeTenure(d){
+  const ret = d.employmentType==="self-employed" ? 65 : 60;
+  const left = ret - Number(d.age);
+  const ten = Number(d.tenureYears);
+  if(ten<=left) return 95;
+  return Math.max(10, 95 - (ten-left)*15);
+}
+function factorStatus(v){ if(v>=70) return "good"; if(v>=45) return "warn"; return "bad"; }
+function fmtINR(n){ n = Math.round(Number(n)||0); return "₹" + n.toLocaleString("en-IN"); }
+function fmtPct(w, d=0){ return (w*100).toFixed(d) + "%"; }
+function esc(s){
+  return String(s)
+    .replace(/&/g, "\u0026amp;")
+    .replace(/</g, "\u0026lt;")
+    .replace(/>/g, "\u0026gt;")
+    .replace(/"/g, "\u0026quot;")
+    .replace(/'/g, "\u0026#39;");
+}
+
+function runUnderwriting(d){
+  const profile = WEIGHT_PROFILES[d.loanType] || WEIGHT_PROFILES.personal;
+  const emiNew = computeEMI(Number(d.loanAmount), Number(d.interestRate), Number(d.tenureYears));
+  const co = resolveCoApplicant(d);
+  const primaryIncome = assessedMonthlyIncome(d);
+  const foir = co.blendedIncome>0 ? (existingFixed(d)+emiNew)/co.blendedIncome : 1;
+  const ceiling = FOIR_CEILING[d.loanType];
+  const lacr = Number(d.loanAmount)>0 ? liquidAssets(d)/Number(d.loanAmount) : 0;
+  const util = Number(d.creditCardLimit)>0 ? Number(d.creditCardOutstanding)/Number(d.creditCardLimit) : (Number(d.creditCardOutstanding)>0?1:0);
+  const abbRatio = emiNew>0 ? Number(d.averageBankBalance)/emiNew : 99;
+  const ltv = ltvInputs(d);
+  const adjIncome = co.blendedIncome / (CITY_TIER_FACTOR[d.cityTier]||1);
+  const loanRatio = co.blendedIncome>0 ? emiNew/co.blendedIncome : 1;
+
+  const scores = {
+    income: scoreIncome(adjIncome),
+    credit: scoreCredit(co.blendedCredit),
+    foir: scoreFoir(foir),
+    employment: scoreEmployment(d),
+    lacr: scoreLacr(lacr),
+    abb: scoreAbb(abbRatio),
+    utilization: scoreUtil(util),
+    inquiries: scoreInq(Number(d.creditInquiries6m)),
+    ageTenure: scoreAgeTenure(d),
+    ltv: profile.ltv>0 ? (ltv.ltv!=null && ltv.maxLtv!=null ? scoreLtv(ltv.ltv, ltv.maxLtv) : 15) : null
+  };
+
+  let weighted = 0;
+  Object.keys(profile).forEach(k => { if(profile[k]>0) weighted += (scores[k]||0)*profile[k]; });
+  const weightedRaw = weighted;
+  const penalties = [];
+  const addPen = (id,label,pts)=>{ weighted -= pts; penalties.push({id,label,points:pts}); };
+
+  if(util>0.90) addPen("P-UTIL90","Credit-card utilization above 90% (−15)",15);
+  else if(util>0.70) addPen("P-UTIL","Credit-card utilization above 70% (−8)",8);
+  const loans = Number(d.activeLoansCount);
+  if(loans>=4 && loans<6) addPen("P-LOANS", loans+" active loans — over-leverage penalty (−8)",8);
+  if(d.loanType==="education" && co.status!=="blended") addPen("P-EDU","Education loan without a policy-clean co-applicant (−20)",20);
+  if(Number(d.creditInquiries6m)>5) addPen("P-INQ","More than 5 hard inquiries in 6 months (−6)",6);
+  if(d.customerType==="ntb" && (d.loanType==="personal"||d.loanType==="education") && d.creditScore<680)
+    addPen("P-NTB","New-to-bank unsecured file with bureau below 680 (−5)",5);
+  const bounces = Number(d.emiBounces6m);
+  if(bounces===1) addPen("P-BOUNCE1","One EMI bounce in 6 months (−10)",10);
+  else if(bounces===2) addPen("P-BOUNCE2","Two EMI bounces in 6 months (−18)",18);
+  const dpd12 = Number(d.maxDpd12m), dpd24 = Number(d.maxDpd24m);
+  if(dpd12>0 && dpd12<=30) addPen("P-DPD12","DPD of "+dpd12+" days in last 12 months (−12)",12);
+  else if(dpd24>0 && dpd24<=60 && dpd12<=30) addPen("P-DPD24","Historical DPD of "+dpd24+" days in last 24 months (−6)",6);
+
+  const afterPenalties = weighted;
+  const etbMult = d.customerType==="etb" ? 1 + Math.min(0.10, 0.02*Number(d.etbVintageYears)) : 1;
+  const etbBonus = d.customerType==="etb" ? Math.min(5, d.etbProducts.length) : 0;
+  const afterEtb = afterPenalties * etbMult + etbBonus;
+  let capped = clamp(afterEtb, 0, 100);
+  const hardStops = [];
+  const fire = (id,label,trigger,cap)=>{ capped = Math.min(capped, cap); hardStops.push({id,label,trigger,cap}); };
+
+  if(d.defaultHistory!=="none") fire("HS-DEF","Default / settlement history", d.defaultHistory+" on primary file — score capped at 18", 18);
+  if(dpd12>30) fire("HS-DPD12","Recent delinquency","Max DPD "+dpd12+" days in last 12 months exceeds 30 — capped at 18", 18);
+  if(dpd24>60) fire("HS-DPD24","Historical delinquency","Max DPD "+dpd24+" days in last 24 months exceeds 60 — capped at 22", 22);
+  if(bounces>2) fire("HS-BOUNCE","EMI bounce hard-stop", bounces+" EMI bounces in 6 months exceeds 2 — capped at 20", 20);
+  if(co.blendedCredit<450) fire("HS-CS","Bureau floor","Policy credit score "+co.blendedCredit+" is below 450 — capped at 22", 22);
+  if(foir>ceiling) fire("HS-FOIR","FOIR ceiling","FOIR "+Math.round(foir*100)+"% exceeds the "+Math.round(ceiling*100)+"% product ceiling — capped at 28", 28);
+  if((d.loanType==="home"||d.loanType==="auto") && !ltv.applicable)
+    fire("HS-COLLATERAL","Missing security", d.loanType+" facility requires eligible collateral — capped at 20", 20);
+  if(ltv.applicable && ltv.ltv!=null && ltv.maxLtv!=null && ltv.ltv>ltv.maxLtv)
+    fire("HS-LTV","LTV breach","Haircut LTV "+Math.round(ltv.ltv*100)+"% exceeds max "+Math.round(ltv.maxLtv*100)+"% for "+ltv.type+" — capped at 22", 22);
+  if(loans>=6) fire("HS-LEVER","Severe over-leverage", loans+" active loans — capped at 32", 32);
+  if(d.employmentType==="unemployed" && co.status!=="blended")
+    fire("HS-UNEMP","Unemployed without clean co-applicant","Unemployed solo application — capped at 25", 25);
+  if(d.employmentType==="self-employed" && Number(d.businessVintageYears)<2 && Number(d.loanAmount)>500000)
+    fire("HS-VINTAGE","Thin business vintage","Self-employed vintage under 2 years on a loan above ₹5L — capped at 30", 30);
+  if((d.loanType==="education"||d.employmentType==="unemployed") && d.hasCoApplicant && co.status==="rejected")
+    fire("HS-COAPP","Co-applicant policy failure","Required co-applicant failed CS < 550 or default overlay — capped at 22", 22);
+
+  const score = Math.round(clamp(capped,0,100));
+  const band = SCORE_BANDS.find(b => score>=b.min && score<=b.max) || SCORE_BANDS[SCORE_BANDS.length-1];
+  const factors = Object.keys(profile).filter(k=>profile[k]>0).map(k=>({
+    key:k, label:FACTOR_META[k].label, tip:FACTOR_META[k].tip,
+    value: scores[k]||0, weight: profile[k],
+    contribution: Number(((scores[k]||0)*profile[k]).toFixed(1))
+  }));
+  const totalPayment = emiNew * Number(d.tenureYears) * 12;
+  const policyNotes = co.notes.slice();
+  policyNotes.push(d.customerType==="etb"
+    ? "ETB relationship: ×"+etbMult.toFixed(2)+" vintage multiplier and +"+etbBonus+" product-depth points."
+    : "New-to-bank file — no relationship multiplier applied.");
+
+  return {
+    version:"v3", score, category:band.category, chanceText:band.text, factors, penalties, hardStops, policyNotes,
+    coApplicantStatus: co.status, profile,
+    metrics:{
+      primaryIncome, assessedIncome:primaryIncome, blendedIncome:co.blendedIncome, blendedCredit:co.blendedCredit,
+      dependentCol: dependentCol(d), fixedObligations: existingFixed(d), emiNew, foir, foirCeiling:ceiling, loanRatio,
+      lacr, liquidAssets: liquidAssets(d), abbRatio, utilization:util, ltv:ltv.ltv, maxLtv:ltv.maxLtv,
+      effectiveCollateral:ltv.effective, totalInterest: totalPayment-Number(d.loanAmount), totalPayment,
+      etbMultiplier:etbMult, etbProductBonus:etbBonus, weightedRaw, afterPenalties, afterEtb
+    }
+  };
+}
+
+function buildRecommendations(d){
+  const r = runUnderwriting(d);
+  const recs = [];
+  const f = {}; r.factors.forEach(x=>f[x.key]=x.value);
+  r.hardStops.forEach(h => recs.push({ title:"Policy block — "+h.label, impact:"High", body:h.trigger }));
+  if(f.foir!==undefined && f.foir<65) recs.push({ title:"Compress FOIR", impact:f.foir<45?"High":"Medium", body:"FOIR is "+Math.round(r.metrics.foir*100)+"% against a "+Math.round(r.metrics.foirCeiling*100)+"% ceiling. Cut rent/EMI, reduce the asked amount, or add a policy-clean co-applicant." });
+  if(f.credit!==undefined && f.credit<70) recs.push({ title:"Lift bureau score", impact:f.credit<50?"High":"Medium", body:"Policy credit is "+r.metrics.blendedCredit+". Keep utilization under 30% and avoid new hard inquiries for 6 months." });
+  if(f.utilization!==undefined && f.utilization<65) recs.push({ title:"Pay down revolving credit", impact:r.metrics.utilization>0.7?"High":"Medium", body:"Card utilization is "+Math.round(r.metrics.utilization*100)+"%. Crossing 70% fires a flat penalty; under 30% is the top band." });
+  if(f.lacr!==undefined && f.lacr<65) recs.push({ title:"Build liquid coverage", impact:f.lacr<40?"High":"Medium", body:"LACR is "+(r.metrics.lacr*100).toFixed(0)+"% of the asked amount. Parking surplus in FDs or liquid funds raises this factor." });
+  if(f.abb!==undefined && f.abb<65) recs.push({ title:"Raise average bank balance", impact:f.abb<45?"High":"Medium", body:"ABB covers "+r.metrics.abbRatio.toFixed(1)+"× the proposed EMI. Banks look for ~3 months of EMI as average balance." });
+  if(f.ltv!==undefined && f.ltv<65) recs.push({ title:"Improve haircut LTV", impact:f.ltv<40?"High":"Medium", body:"A larger down payment or higher-quality collateral moves LTV inside the class cap." });
+  if(f.employment!==undefined && f.employment<65) recs.push({ title:"Strengthen profile stability", impact:"Medium", body: d.employmentType==="self-employed" ? "Business vintage "+d.businessVintageYears+"y, ITR trend "+d.itrGrowthYoy+"%, NPM "+d.netProfitMargin+"%." : EMPLOYMENT_TYPE_LABELS[d.employmentType]+" · "+EMPLOYER_LABELS[d.employerCategory]+"." });
+  if(f.inquiries!==undefined && f.inquiries<60) recs.push({ title:"Pause fresh credit shopping", impact:"Medium", body:"Each hard inquiry in a 6-month window lowers this factor. Sit out 3–6 months before re-applying." });
+  if(f.ageTenure!==undefined && f.ageTenure<70) recs.push({ title:"Shorten tenor to working life", impact:"Low", body:"The contracted tenor overruns typical retirement for this employment category." });
+  if(f.income!==undefined && f.income<60) recs.push({ title:"Document more income", impact:"Low", body:"A policy-clean co-applicant (CS ≥ 550, no default) or additional documented income raises the city-adjusted income band." });
+  if(d.customerType==="ntb") recs.push({ title:"Deepen the bank relationship", impact:"Low", body:"ETB files receive a vintage multiplier (up to ×1.10) plus product-depth points." });
+  if(!recs.length) recs.push({ title:"Maintain the file", impact:"Low", body:"Weighted factors are already in band. Keep FOIR inside ceiling and a clean DPD/bounce record." });
+  const order = {High:0, Medium:1, Low:2};
+  recs.sort((a,b)=>order[a.impact]-order[b.impact]);
+  return recs.slice(0,6);
+}
+function buildChecklist(d){
+  const items = ["PAN Card","Aadhaar / OVD address proof","Passport-size photographs","Last 6 months bank statement (ABB & bounce check)","Signed bureau consent (CIBIL / Experian / Equifax / CRIF)"];
+  if(d.employmentType==="self-employed") items.push("Last 2 years ITR with computation","Business registration / GST certificate","CA-certified P&L and balance sheet","Last 12 months current-account statement");
+  else if(d.employmentType==="unemployed") items.push("Co-applicant KYC (mandatory)","Co-applicant income proof (mandatory)");
+  else { items.push("Last 3 months salary slips","Form 16 / last 2 years ITR","Employment / appointment letter"); if(d.employerCategory==="startup") items.push("ESOP / offer addendum if variable pay is counted"); }
+  if(d.loanType==="home") items.push("Sale agreement / allotment letter","Title documents & encumbrance certificate","Society / builder NOC","Valuation report (residential haircut 5%)");
+  if(d.loanType==="auto") items.push("Vehicle quotation / proforma invoice","Insurance quote","RTO hypothecation papers on disbursal");
+  if(d.loanType==="education") items.push("Admission letter","Fee structure","Academic transcripts","Co-applicant KYC & income");
+  if(d.collateralType==="financial") items.push("Lien letter on securities / FD advice","Latest valuation of pledged holdings");
+  if(d.collateralType==="commercial") items.push("Commercial title pack","Lease / rent roll if income-producing","Valuation with 15% haircut applied");
+  if(d.hasCoApplicant) items.push("Co-applicant PAN & Aadhaar","Co-applicant income proof","Co-applicant bureau consent");
+  if(d.customerType==="etb") items.push("Existing customer ID / CIF print","Liability statement of in-bank facilities");
+  return [...new Set(items)];
+}
+function botReply(intentText){
+  const r = runUnderwriting(state.data);
+  const d = state.data;
+  const text = intentText.toLowerCase();
+  const recs = buildRecommendations(d);
+  const weakest = [...r.factors].sort((a,b)=>a.value-b.value)[0];
+  if(r.hardStops.length && (text.includes("why")||text.includes("reject")||text.includes("hard")||text.includes("critical")))
+    return "Hard-stop(s) active: "+r.hardStops.map(h=>h.trigger).join(" | ")+". Caps override the weighted score.";
+  if(text.includes("foir")||text.includes("dti")||text.includes("obligation"))
+    return "FOIR = (existing EMI + card EMI + new EMI + rent + dependent COL + other fixed) ÷ assessed income. Yours: "+fmtINR(r.metrics.fixedObligations+r.metrics.emiNew)+" ÷ "+fmtINR(r.metrics.blendedIncome)+" = "+Math.round(r.metrics.foir*100)+"%. Product ceiling is "+Math.round(r.metrics.foirCeiling*100)+"%.";
+  if(text.includes("lacr")||text.includes("liquid")||text.includes("fd")||text.includes("mutual"))
+    return "LACR = liquid assets ÷ loan. Yours: "+fmtINR(r.metrics.liquidAssets)+" ÷ "+fmtINR(d.loanAmount)+" = "+fmtPct(r.metrics.lacr)+". Top band is 100% coverage.";
+  if(text.includes("abb")||text.includes("bank balance")||text.includes("bounce"))
+    return "ABB/EMI is "+r.metrics.abbRatio.toFixed(1)+"×. "+d.emiBounces6m+" bounce(s) in 6 months — hard-stop fires above 2.";
+  if(text.includes("ltv")||text.includes("collateral")||text.includes("haircut")){
+    if(!r.metrics.ltv || d.collateralType==="none") return "Haircut LTV is not applied on this "+LOAN_TYPE_LABELS[d.loanType]+" file (unsecured or no collateral entered).";
+    return "Haircut LTV uses "+COLLATERAL_LABELS[d.collateralType]+". Effective value "+fmtINR(r.metrics.effectiveCollateral||0)+"; LTV "+Math.round((r.metrics.ltv||0)*100)+"% vs max "+Math.round((r.metrics.maxLtv||0)*100)+"%.";
+  }
+  if(text.includes("dpd")||text.includes("past due")||text.includes("delinquen"))
+    return "DPD hard-stops: >30 days in 12 months (cap 18) or >60 days in 24 months (cap 22). This file: "+d.maxDpd12m+"d / 12m and "+d.maxDpd24m+"d / 24m.";
+  if(text.includes("util")||text.includes("credit card"))
+    return "Card utilization is "+Math.round(r.metrics.utilization*100)+"%. Penalty starts above 70% (−8) and 90% (−15).";
+  if(text.includes("etb")||text.includes("existing")||text.includes("relationship")||text.includes("ntb"))
+    return d.customerType==="etb" ? "ETB vintage "+d.etbVintageYears+"y → ×"+r.metrics.etbMultiplier.toFixed(2)+" plus +"+r.metrics.etbProductBonus+" product-depth points." : "This is a new-to-bank file (multiplier ×1.00). Unsecured NTB below 680 bureau also takes a −5 penalty.";
+  if(text.includes("co-applicant")||text.includes("coapplicant")||text.includes("co applicant")){
+    if(r.coApplicantStatus==="blended") return "Co-applicant cleared policy. Blended income "+fmtINR(r.metrics.blendedIncome)+", blended bureau "+r.metrics.blendedCredit+".";
+    if(r.coApplicantStatus==="rejected") return "Co-applicant failed the overlay (CS < 550 or default). Linear averaging is disabled; the file is scored as solo.";
+    return "No co-applicant. A clean co-applicant (CS ≥ 550, no default) adds 80% of their income and 35% of their bureau.";
+  }
+  if(text.includes("self")||text.includes("business")||text.includes("itr")||text.includes("pat"))
+    return d.employmentType==="self-employed" ? "Self-employed assessed income is 70% of monthly PAT, currently "+fmtINR(r.metrics.assessedIncome)+". Vintage "+d.businessVintageYears+"y, ITR trend "+d.itrGrowthYoy+"%, NPM "+d.netProfitMargin+"%." : "This file is scored on the salaried grid, not on vintage / ITR / PAT.";
+  if(text.includes("why")||text.includes("not higher")||text.includes("low")||text.includes("score"))
+    return "Score "+r.score+"/100 ("+r.category+"). Weakest factor: "+weakest.label+" at "+weakest.value+"/100 (weight "+fmtPct(weakest.weight)+"). FOIR "+Math.round(r.metrics.foir*100)+"%.";
+  if(text.includes("improve")||text.includes("first")||text.includes("what should"))
+    return "Priority: \""+recs[0].title+"\" ("+recs[0].impact+"). "+recs[0].body;
+  if(text.includes("emi")||text.includes("how much")||text.includes("loan can"))
+    return fmtINR(d.loanAmount)+" at "+d.interestRate+"% for "+d.tenureYears+"y → EMI "+fmtINR(r.metrics.emiNew)+" ("+Math.round(r.metrics.loanRatio*100)+"% of assessed income). FOIR including that EMI is "+Math.round(r.metrics.foir*100)+"%.";
+  if(text.includes("credit score")||text.includes("cibil")||text.includes("bureau"))
+    return "Policy bureau score: "+r.metrics.blendedCredit+". Below 450 is a hard floor (cap 22). Below 550 on either party blocks co-applicant blending.";
+  if(text.includes("checklist")||text.includes("document"))
+    return "Core pack: "+buildChecklist(d).slice(0,5).join(", ")+". Open the Documents tab for the full list.";
+  return "LoanWise v3 score "+r.score+"/100 ("+r.category+"). Ask about FOIR, LACR, DPD, LTV haircuts, ETB, co-applicant overlay, or the checklist.";
+}
+
+function render(){
+  const app = document.getElementById("app");
+  let html = "";
+  if(state.view==="landing") html = renderLanding();
+  else if(state.view==="form") html = renderForm();
+  else html = renderDashboard();
+  html += renderFloatingWidget();
+  app.innerHTML = html;
+  bindEvents();
+  const fwBody = document.getElementById("fwBody");
+  if(fwBody) fwBody.scrollTop = fwBody.scrollHeight;
+  const chatBody = document.getElementById("chatBody");
+  if(chatBody) chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function gaugeSVG(score, size=176, stroke=12){
+  const r = (size-stroke)/2;
+  const c = 2*Math.PI*r;
+  const pct = Math.max(0,Math.min(100,score))/100;
+  const dash = c*0.75;
+  const offset = dash*(1-pct);
+  const color = score>=62 ? "var(--good)" : score>=40 ? "var(--warn)" : "var(--bad)";
+  return `<div class="gauge-wrap">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(135deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${stroke}" stroke-dasharray="${dash} ${c}" stroke-linecap="round"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${dash} ${c}" stroke-dashoffset="${offset}" stroke-linecap="round" style="transition:stroke-dashoffset .5s"/>
+    </svg>
+    <div class="gauge-num mono" style="margin-top:-${size*0.58}px;font-size:${size*0.22}px;">${Math.round(score)}<span style="font-size:${size*0.1}px;color:var(--ink-soft);">/100</span></div>
+    <div style="height:${size*0.28}px;"></div>
+  </div>`;
+}
+
+function renderLanding(){
+  const preview = runUnderwriting(state.data);
+  return `
+  <header class="topnav"><div class="container" style="display:flex;align-items:center;justify-content:space-between;">
+    <div class="brand"><span class="mark">L</span>LoanWise <span class="mono" style="font-size:10px;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase;font-weight:600">Engine v3</span></div>
+    <button class="btn btn-primary" data-action="start">Check eligibility</button>
+  </div></header>
+  <section class="hero"><div class="container hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span>Underwriting engine v3 · FOIR · LACR · DPD</div>
+      <h1>Know the file before the credit committee does.</h1>
+      <p class="lead">LoanWise scores eligibility with a production-grade rule book: FOIR with rent and dependent COL, liquid-asset coverage, DPD and bounce hard-stops, collateral haircuts, ETB multipliers, and a co-applicant overlay that refuses to average away a dirty bureau.</p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" data-action="start">Underwrite a file</button>
+        <button class="btn btn-ghost" data-action="learn">Open the rule book</button>
+        <a class="btn btn-ghost" href="/wise.html" download="wise.html">Download wise.html</a>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><b>FOIR</b><span>Not generic DTI</span></div>
+        <div class="stat"><b>LACR</b><span>Liquidity boost</span></div>
+        <div class="stat"><b>12</b><span>Hard-stop rules</span></div>
+        <div class="stat"><b>0</b><span>Black-box models</span></div>
+      </div>
+    </div>
+    <div class="gauge-card">
+      <div class="phone-head"><span class="label">Live file — demo applicant</span><span class="badge-live">v3 · DEMO</span></div>
+      <div style="display:flex;justify-content:center;">${gaugeSVG(preview.score,168,12)}</div>
+      <div style="text-align:center;margin-top:-24px;"><span class="chance-pill ${preview.category}">${preview.category} chance</span></div>
+      <div style="margin-top:18px;">
+        ${preview.factors.slice(0,6).map(f=>`
+          <div class="factor-row"><span>${f.label}</span>
+            <span><span class="pip ${factorStatus(f.value)}"></span> &nbsp;${f.value}</span>
+          </div>`).join("")}
+      </div>
+    </div>
+  </div></section>
+  <div class="trustbar"><div class="container">
+    <div class="trust-item"><b>FOIR, not DTI</b> — rent, dependent COL and existing EMIs sit in the numerator</div>
+    <div class="trust-item"><b>Haircut LTV</b> — financial 90%, residential 80%, commercial 70%, vehicle 65%</div>
+    <div class="trust-item"><b>Policy overlay</b> — CS < 550 or a default on either party blocks averaging</div>
+  </div></div>
+  <section class="how-section"><div class="container">
+    <div class="section-head">
+      <div class="eyebrow">The book</div>
+      <h2>Six layers, four product profiles, no opacity</h2>
+      <p>Weights shift by facility. Hard-stops can override the weighted score entirely. Every threshold is listed on the methodology desk after you run a file.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card"><div class="num">01</div><h3>FOIR & income</h3><p>City-adjusted adequacy plus a true fixed-obligation ratio, with product-specific ceilings.</p></div>
+      <div class="step-card"><div class="num">02</div><h3>Liquidity & cash</h3><p>LACR on savings/MF/FDs and ABB-to-EMI. Bounce count is a hard-stop above two.</p></div>
+      <div class="step-card"><div class="num">03</div><h3>Bureau hygiene</h3><p>DPD 30/12 and 60/24, utilization penalties above 70%, inquiry recency.</p></div>
+      <div class="step-card"><div class="num">04</div><h3>Profile grids</h3><p>Salaried employer-tier vs self-employed vintage, ITR trend and PAT margin.</p></div>
+    </div>
+  </div></section>
+  <section class="samples"><div class="container">
+    <h2>Load a sample file</h2>
+    <div class="sample-grid">
+      <div class="card"><h3>Strong ETB salaried</h3><p style="font-size:13px;color:var(--ink-soft);line-height:1.55;margin:0 0 16px">Government officer, 7-year relationship, low FOIR, deep liquidity.</p><button class="btn btn-ghost btn-sm" data-sample="strong">Load into wizard</button></div>
+      <div class="card"><h3>Self-employed home</h3><p style="font-size:13px;color:var(--ink-soft);line-height:1.55;margin:0 0 16px">5-year vintage, 11% NPM, residential security with haircut LTV.</p><button class="btn btn-ghost btn-sm" data-sample="self">Load into wizard</button></div>
+      <div class="card"><h3>Stressed NTB personal</h3><p style="font-size:13px;color:var(--ink-soft);line-height:1.55;margin:0 0 16px">Startup tenure, high utilization, a bounce, thin LACR — the engine should push back.</p><button class="btn btn-ghost btn-sm" data-sample="stressed">Load into wizard</button></div>
+    </div>
+  </div></section>
+  <section class="samples" style="padding-top:0"><div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <h2 style="margin:0">Saved files in MySQL</h2>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="api-pill ${state.apiHealthy===true?"up":"down"}">${state.apiHealthy===true?"API Online · :8080":state.apiHealthy===false?"API Offline":"Checking API…"}</span>
+        <button class="btn btn-ghost btn-sm" data-action="refreshRecords" ${state.loadingRecords?"disabled":""}>${state.loadingRecords?"Refreshing…":"Refresh"}</button>
+      </div>
+    </div>
+    ${renderApiNotice()}
+    <div class="grid2">
+      <div class="card">
+        <h3>Loan applications (${state.savedFiles.length})</h3>
+        ${state.savedFiles.length ? `<div class="table-scroll"><table class="dtable">
+          <thead><tr><th>ID</th><th>Applicant</th><th>Facility</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${state.savedFiles.map(app=>{
+            const ap = state.savedApplicants.find(x=>x.applicantId===app.applicantId);
+            return `<tr>
+              <td class="num">#${app.applicationId}</td>
+              <td>${esc(ap?ap.name:"Applicant #"+app.applicantId)}</td>
+              <td>${esc(LOAN_TYPE_LABELS[app.loanType]||app.loanType)}</td>
+              <td class="num">${fmtINR(app.loanAmount)}</td>
+              <td class="mono" style="font-size:11.5px">${esc(app.applicationStatus||"SUBMITTED")}</td>
+              <td style="white-space:nowrap;display:flex;gap:6px">
+                <button class="btn btn-soft btn-sm" data-load-app="${app.applicationId}">View</button>
+                <button class="btn btn-ghost btn-sm" data-edit-app="${app.applicationId}">Edit</button>
+                <button class="btn btn-ghost btn-sm" data-del-app="${app.applicationId}" style="color:var(--bad)">Delete</button>
+              </td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table></div>` : `<p style="font-size:13px;color:var(--ink-soft);margin:0">${state.apiHealthy===false?"Start the Java backend (run.bat api) to view and manage saved MySQL records.":"No saved loan applications yet. Underwrite a file above to save it to MySQL."}</p>`}
+      </div>
+      <div class="card">
+        <h3>Applicants (${state.savedApplicants.length})</h3>
+        ${state.savedApplicants.length ? `<div class="table-scroll"><table class="dtable">
+          <thead><tr><th>ID</th><th>Name</th><th>City</th><th>Type</th><th>Actions</th></tr></thead>
+          <tbody>${state.savedApplicants.map(a=>`<tr>
+            <td class="num">#${a.applicantId}</td>
+            <td>${esc(a.name)} (${a.age})</td>
+            <td>${esc(a.city||"—")}</td>
+            <td class="mono" style="font-size:11.5px">${esc((a.customerType||"").toUpperCase())}</td>
+            <td style="white-space:nowrap;display:flex;gap:6px">
+              <button class="btn btn-ghost btn-sm" data-new-loan="${a.applicantId}">New loan</button>
+              <button class="btn btn-ghost btn-sm" data-del-applicant="${a.applicantId}" style="color:var(--bad)">Delete</button>
+            </td>
+          </tr>`).join("")}</tbody>
+        </table></div>` : `<p style="font-size:13px;color:var(--ink-soft);margin:0">No applicant records loaded.</p>`}
+      </div>
+    </div>
+  </div></section>
+  <footer>© 2026 LoanWise · Deterministic underwriting demo · Not a lender, not financial advice · This file is fully self-contained</footer>`;
+}
+
+const STEP_TITLES = ["Applicant & bank","Employment & income","Household FOIR","Facility & security","Bureau & cash-flow","Review"];
+
+function radios(key, options, cols){
+  const d = state.data;
+  return `<div class="radio-cards ${cols||""}">${options.map(([v,l])=>`<div class="radio-card ${d[key]===v?"active":""}" data-set="${key}" data-val="${v}">${l}</div>`).join("")}</div>`;
+}
+function money(id, key, label){
+  return `<div class="field"><label>${label}</label><div class="prefix-wrap"><span>₹</span><input type="number" id="${id}" value="${state.data[key]}"></div></div>`;
+}
+function num(id, key, label, extra=""){
+  return `<div class="field"><label>${label}</label><input type="number" id="${id}" value="${state.data[key]}" ${extra}></div>`;
+}
+
+function renderForm(){
+  const d = state.data;
+  let body = "";
+  if(state.step===1){
+    body = `
+    <div class="field-grid">
+      <div class="field"><label>Full name</label><input type="text" id="f-name" value="${esc(d.name)}"></div>
+      ${num("f-age","age","Age","min=18 max=70")}
+    </div>
+    <div class="field-grid">
+      <div class="field"><label>City</label><input type="text" id="f-city" value="${esc(d.city)}"></div>
+      <div class="field"><label>City tier</label>${radios("cityTier",[["metro","Metro"],["tier2","Tier-2"],["tier3","Tier-3"]],"cols3")}</div>
+    </div>
+    <div class="field full"><label>Bank relationship</label>${radios("customerType",[["etb","Existing-to-bank (ETB)"],["ntb","New-to-bank (NTB)"]])}</div>
+    ${d.customerType==="etb" ? `
+      ${num("f-etbVintageYears","etbVintageYears","Relationship vintage (years)","min=0 max=40")}
+      <div class="hint" style="margin-top:-8px;margin-bottom:10px">2% score multiplier per year, capped at ×1.10</div>
+      <label style="display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:8px">Products held</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${Object.keys(ETB_PRODUCT_LABELS).map(p=>`<button type="button" class="chip-toggle ${d.etbProducts.includes(p)?"on":""}" data-etb="${p}">${ETB_PRODUCT_LABELS[p]}</button>`).join("")}</div>
+    `:""}`;
+  } else if(state.step===2){
+    body = `
+    <div class="field full"><label>Employment type</label>${radios("employmentType",Object.keys(EMPLOYMENT_TYPE_LABELS).map(k=>[k,EMPLOYMENT_TYPE_LABELS[k]]),"cols3")}</div>
+    ${d.employmentType==="salaried"?`
+      <div class="field full"><label>Employer tier</label>${radios("employerCategory",Object.keys(EMPLOYER_LABELS).map(k=>[k,EMPLOYER_LABELS[k]]))}</div>
+      <div class="field-grid">${num("f-currentJobYears","currentJobYears","Years in current role","step=0.5 min=0")}${num("f-totalWorkTenureYears","totalWorkTenureYears","Total work tenure (years)","step=0.5 min=0")}</div>
+      <div class="field-grid">${money("f-monthlyIncome","monthlyIncome","Monthly income")}${money("f-otherIncome","otherIncome","Other income")}</div>
+    `:""}
+    ${d.employmentType==="self-employed"?`
+      <div class="field-grid">${num("f-businessVintageYears","businessVintageYears","Business vintage (years)","step=0.5 min=0")}${money("f-annualTurnover","annualTurnover","Annual turnover")}</div>
+      <div class="field-grid">${num("f-netProfitMargin","netProfitMargin","Net profit margin (PAT %)","step=0.1")}${num("f-itrGrowthYoy","itrGrowthYoy","2-year ITR growth (%)","step=0.1")}</div>
+      ${money("f-otherIncome","otherIncome","Other income / drawings")}
+      <div class="hint">Assessed income = 70% of monthly PAT + other income</div>
+    `:""}
+    ${d.employmentType==="unemployed"?`
+      ${money("f-otherIncome","otherIncome","Other / stipend income")}
+      <div class="hint">Unemployed files require a policy-clean co-applicant or they hard-stop.</div>
+    `:""}`;
+  } else if(state.step===3){
+    body = `
+    <div class="subhead">Fixed obligations (FOIR numerator)</div>
+    <div class="field-grid">${money("f-monthlyRent","monthlyRent","Monthly rent")}${num("f-dependents","dependents","Number of dependents","min=0 max=12")}</div>
+    <div class="field-grid">${money("f-existingEMI","existingEMI","Existing loan EMI")}${money("f-creditCardEMI","creditCardEMI","Credit-card EMI")}</div>
+    <div class="field-grid">${money("f-otherFixedObligations","otherFixedObligations","Other fixed obligations")}${num("f-activeLoansCount","activeLoansCount","Active loan count","min=0 max=15")}</div>
+    <div class="field full"><label>Default / settlement history</label>${radios("defaultHistory",[["none","Clean"],["settled","Settled"],["written_off","Written-off"]],"cols3")}
+      <div class="hint">Any non-clean history caps the score at 18.</div></div>
+    <div class="subhead">Co-applicant</div>
+    <div class="toggle-row" data-action="toggleCoApplicant"><div class="switch ${d.hasCoApplicant?"on":""}"><div class="knob"></div></div><span class="trlabel">Add a co-applicant</span></div>
+    ${d.hasCoApplicant?`
+      <div class="field-grid">
+        <div class="field"><label>Co-applicant monthly income</label><div class="prefix-wrap"><span>₹</span><input type="number" id="f-coApplicantIncome" value="${d.coApplicant.monthlyIncome}"></div></div>
+        <div class="field"><label>Co-applicant bureau score</label><input type="number" id="f-coApplicantCreditScore" value="${d.coApplicant.creditScore}" min="300" max="900"></div>
+      </div>
+      <div class="field full"><label>Co-applicant default history</label>
+        <div class="radio-cards cols3">
+          ${[["none","Clean"],["settled","Settled"],["written_off","Written-off"]].map(([v,l])=>`<div class="radio-card ${d.coApplicant.defaultHistory===v?"active":""}" data-coset="defaultHistory" data-val="${v}">${l}</div>`).join("")}
+        </div>
+        <div class="hint">CS below 550 or a default on either party blocks blending — no linear average.</div>
+      </div>`:""}`;
+  } else if(state.step===4){
+    const needs = d.loanType==="home"||d.loanType==="auto";
+    body = `
+    <div class="field full"><label>Facility type</label>${radios("loanType",Object.keys(LOAN_TYPE_LABELS).map(k=>[k,LOAN_TYPE_LABELS[k]]),"cols4")}</div>
+    ${money("f-loanAmount","loanAmount","Requested amount")}
+    <div class="field-grid">${num("f-tenureYears","tenureYears","Tenure (years)","min=1 max=30")}${num("f-interestRate","interestRate","Interest rate (% p.a.)","step=0.1")}</div>
+    ${(needs || d.collateralType!=="none")?`
+      <div class="field full"><label>Collateral class</label>
+        <div class="radio-cards">${Object.keys(COLLATERAL_LABELS).filter(k=>needs?k!=="none":true).map(k=>`<div class="radio-card ${d.collateralType===k?"active":""}" data-set="collateralType" data-val="${k}">${COLLATERAL_LABELS[k]}</div>`).join("")}</div>
+      </div>
+      ${d.collateralType!=="none"? money("f-collateralValue","collateralValue","Collateral / asset value"):""}
+    `:""}
+    ${d.loanType==="education" && !d.hasCoApplicant ? `<div class="hint" style="color:var(--bad)">Education loans without a policy-clean co-applicant take a flat −20 and may hard-stop.</div>`:""}
+    <div class="hint">Estimated EMI: <b class="mono">${fmtINR(computeEMI(d.loanAmount,d.interestRate,d.tenureYears))}</b> / month</div>`;
+  } else if(state.step===5){
+    body = `
+    <div class="subhead">Bureau</div>
+    <div class="field full"><label>Credit score (300–900)</label>
+      <input type="range" id="f-creditScore" min="300" max="900" value="${d.creditScore}">
+      <div class="sh" style="display:flex;justify-content:space-between;margin-top:8px"><span class="hint">Poor</span><b class="mono" id="creditScoreLabel">${d.creditScore}</b><span class="hint">Excellent</span></div>
+    </div>
+    <div class="field-grid">${num("f-creditInquiries6m","creditInquiries6m","Hard inquiries (6 months)","min=0 max=20")}${num("f-maxDpd12m","maxDpd12m","Max DPD last 12 months","min=0 max=180")}</div>
+    ${num("f-maxDpd24m","maxDpd24m","Max DPD last 24 months","min=0 max=180")}
+    <div class="field-grid">${money("f-creditCardLimit","creditCardLimit","Card limit")}${money("f-creditCardOutstanding","creditCardOutstanding","Card outstanding")}</div>
+    <div class="subhead">Bank hygiene & liquidity</div>
+    <div class="field-grid">${money("f-averageBankBalance","averageBankBalance","Average bank balance (6m)")}${num("f-emiBounces6m","emiBounces6m","EMI bounces (6 months)","min=0 max=12")}</div>
+    <div class="field-grid g3">${money("f-savingsBalance","savingsBalance","Savings")}${money("f-mutualFunds","mutualFunds","Mutual funds")}${money("f-fixedDeposits","fixedDeposits","Fixed deposits")}</div>`;
+  } else {
+    body = `
+    <div class="review-row"><span class="rk">Applicant</span><span class="rv">${esc(d.name||"—")} · ${d.age} · ${CITY_TIER_LABELS[d.cityTier]}</span></div>
+    <div class="review-row"><span class="rk">Relationship</span><span class="rv">${d.customerType==="etb"?"ETB "+d.etbVintageYears+"y":"New-to-bank"}</span></div>
+    <div class="review-row"><span class="rk">Employment</span><span class="rv">${EMPLOYMENT_TYPE_LABELS[d.employmentType]}</span></div>
+    <div class="review-row"><span class="rk">FOIR inputs</span><span class="rv">Rent ${fmtINR(d.monthlyRent)} · ${d.dependents} dep · EMI ${fmtINR(d.existingEMI)}</span></div>
+    <div class="review-row"><span class="rk">Co-applicant</span><span class="rv">${d.hasCoApplicant? fmtINR(d.coApplicant.monthlyIncome)+" · "+d.coApplicant.creditScore : "None"}</span></div>
+    <div class="review-row"><span class="rk">Facility</span><span class="rv">${LOAN_TYPE_LABELS[d.loanType]} · ${fmtINR(d.loanAmount)} · ${d.tenureYears}y @ ${d.interestRate}%</span></div>
+    <div class="review-row"><span class="rk">Bureau / DPD</span><span class="rv">${d.creditScore} · DPD ${d.maxDpd12m}/${d.maxDpd24m} · ${d.emiBounces6m} bounce(s)</span></div>
+    <div class="hint" style="margin-top:14px">The engine runs locally against the v3 rule book. Nothing is sent to a lender.</div>`;
+  }
+  return `
+  <header class="topnav"><div class="container" style="display:flex;align-items:center;justify-content:space-between;">
+    <div class="brand"><span class="mark">L</span>LoanWise</div>
+    <button class="btn btn-ghost btn-sm" data-action="landing">Exit</button>
+  </div></header>
+  <div class="form-shell"><div class="container">
+    <div class="form-head"><h1>Underwrite a file</h1><p>Step ${state.step} of 6 — ${STEP_TITLES[state.step-1]}${state.dbIds.applicationId?" · Editing Application #"+state.dbIds.applicationId:state.dbIds.applicantId?" · Applicant #"+state.dbIds.applicantId:""}</p></div>
+    <div class="progress-track">${[1,2,3,4,5,6].map(i=>`<div class="progress-seg"><i style="width:${state.step>=i?100:0}%"></i></div>`).join("")}</div>
+    <div class="form-layout">
+      ${renderApiNotice()}
+      <div class="step-title"><div class="step-badge">${state.step}</div><h2>${STEP_TITLES[state.step-1]}</h2></div>
+      ${body}
+      <div class="form-nav">
+        <button class="btn btn-ghost" data-action="prev" ${state.step===1||state.saving?"disabled":""}>Back</button>
+        ${state.step<6 ? `<button class="btn btn-primary" data-action="next">Next</button>` : `<button class="btn btn-primary" data-action="submit" ${state.saving?"disabled":""}>${state.saving?"Saving to MySQL…":"Run underwriting"}</button>`}
+      </div>
+    </div>
+  </div></div>`;
+}
+
+function sideNavItem(id, label){
+  return `<button class="sidebtn ${state.dashTab===id?"active":""}" data-tab="${id}">${label}</button>`;
+}
+function renderDashboard(){
+  let content = "";
+  if(state.dashTab==="result") content = renderResultTab();
+  else if(state.dashTab==="improve") content = renderImproveTab();
+  else if(state.dashTab==="simulator") content = renderSimulatorTab();
+  else if(state.dashTab==="checklist") content = renderChecklistTab();
+  else if(state.dashTab==="methodology") content = renderMethodologyTab();
+  else content = renderAssistantTab();
+  return `
+  <div class="appshell">
+    <aside class="sidebar">
+      <div class="brand"><span class="mark">L</span>LoanWise</div>
+      <nav class="sidenav">
+        ${sideNavItem("result","Decision")}
+        ${sideNavItem("improve","Improve file")}
+        ${sideNavItem("simulator","What-if & EMI")}
+        ${sideNavItem("checklist","Documents")}
+        ${sideNavItem("methodology","Rule book")}
+        ${sideNavItem("assistant","Desk")}
+      </nav>
+      <div class="logout"><button class="sidebtn" data-action="landing">Exit desk</button></div>
+    </aside>
+    <div>
+      <div class="mob-tabs">
+        ${["result","improve","simulator","checklist","methodology","assistant"].map(id=>`<button class="${state.dashTab===id?"active":""}" data-tab="${id}">${id==="result"?"Decision":id==="improve"?"Improve":id==="simulator"?"What-if":id==="checklist"?"Docs":id==="methodology"?"Rules":"Desk"}</button>`).join("")}
+      </div>
+      <main class="main"><div class="container" style="padding:0;max-width:1020px;">${content}</div></main>
+    </div>
+  </div>`;
+}
+
+function renderResultTab(){
+  const d = state.data, r = runUnderwriting(d);
+  const first = (d.name||"").split(" ")[0];
+  return `
+  <div class="main-head">
+    <div><div class="kicker">Underwriting engine v3</div>
+      <h1>Decision${first?", "+esc(first):""}</h1>
+      <p>${LOAN_TYPE_LABELS[d.loanType]} · ${r.factors.length} weighted factors · ${r.hardStops.length} hard-stop(s)</p></div>
+    <span class="chance-pill ${r.category}">${r.category} chance</span>
+  </div>
+  ${renderApiNotice()}
+  ${r.hardStops.length?`<div class="critical-card"><h4>Hard-stop rules fired (${r.hardStops.length})</h4><ul>${r.hardStops.map(h=>`<li>${h.trigger}</li>`).join("")}</ul></div>`:""}
+  <div class="grid3">
+    <div class="card" style="text-align:center">
+      <h3 style="text-align:left">Eligibility score</h3>
+      ${gaugeSVG(r.score,168,12)}
+      <div style="margin-top:-22px"><span class="chance-pill ${r.category}">${r.category} chance</span></div>
+      <p style="font-size:12.5px;color:var(--ink-soft);margin:14px 0 0;line-height:1.6;text-align:left">${r.chanceText}</p>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-primary btn-sm btn-block" data-tab="improve">Improve</button>
+        <button class="btn btn-soft btn-sm btn-block" data-tab="simulator">What-if</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Factor breakdown <span class="sub">Profile: ${LOAN_TYPE_LABELS[d.loanType]}</span></h3>
+      ${r.factors.map(f=>`
+        <div class="breakdown-row">
+          <div class="bh"><span class="bn" title="${f.tip}">${f.label}</span><span class="bv">${f.value}/100</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${f.value}%;background:${factorStatus(f.value)==="good"?"var(--good)":factorStatus(f.value)==="warn"?"var(--warn)":"var(--bad)"}"></div></div>
+          <div class="bw">weight ${fmtPct(f.weight)} → ${f.contribution.toFixed(1)} pts</div>
+        </div>`).join("")}
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>File snapshot</h3>
+        <div class="summary-row"><span class="sk">Amount</span><span class="sv">${fmtINR(d.loanAmount)}</span></div>
+        <div class="summary-row"><span class="sk">Tenure</span><span class="sv">${d.tenureYears} years</span></div>
+        <div class="summary-row"><span class="sk">Rate</span><span class="sv">${d.interestRate}%</span></div>
+        <div class="summary-row"><span class="sk">EMI</span><span class="sv">${fmtINR(r.metrics.emiNew)}</span></div>
+        <div class="summary-row"><span class="sk">FOIR</span><span class="sv">${fmtPct(r.metrics.foir)}</span></div>
+        <div class="summary-row"><span class="sk">LACR</span><span class="sv">${fmtPct(r.metrics.lacr)}</span></div>
+        <div class="summary-row"><span class="sk">ABB / EMI</span><span class="sv">${r.metrics.abbRatio.toFixed(1)}×</span></div>
+        <div class="summary-row"><span class="sk">Utilization</span><span class="sv">${fmtPct(r.metrics.utilization)}</span></div>
+        <div class="summary-row"><span class="sk">Policy bureau</span><span class="sv">${r.metrics.blendedCredit}</span></div>
+      </div>
+      <div class="card">
+        <h3>What is driving this</h3>
+        <ul class="whats-list">
+          ${r.factors.filter(f=>factorStatus(f.value)==="good").length?`<div class="section-tag good">Strengths</div>`:""}
+          ${r.factors.filter(f=>factorStatus(f.value)==="good").map(f=>`<li>${f.label} is in band</li>`).join("")}
+          ${r.factors.filter(f=>factorStatus(f.value)!=="good").length?`<div class="section-tag bad">Needs work</div>`:""}
+          ${r.factors.filter(f=>factorStatus(f.value)!=="good").map(f=>`<li>${f.label} is dragging the score</li>`).join("")}
+        </ul>
+        ${r.policyNotes[0]?`<p style="font-size:12px;color:var(--ink-soft);margin:12px 0 0;line-height:1.5">${r.policyNotes[0]}</p>`:""}
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>MySQL record</h3>
+        <div class="summary-row"><span class="sk">Applicant ID</span><span class="sv">${state.dbIds.applicantId?"#"+state.dbIds.applicantId:"Not saved"}</span></div>
+        <div class="summary-row"><span class="sk">Application ID</span><span class="sv">${state.dbIds.applicationId?"#"+state.dbIds.applicationId:"Not saved"}</span></div>
+        <div class="summary-row"><span class="sk">Status</span><span class="sv">${esc(state.dbIds.applicationStatus||"DRAFT")}</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-primary btn-sm" data-action="saveToDb" ${state.saving?"disabled":""}>${state.saving?"Saving…":state.dbIds.applicationId?"Update in DB":"Save to MySQL"}</button>
+          <button class="btn btn-ghost btn-sm" data-action="editInWizard">Edit wizard</button>
+          ${state.dbIds.applicationId?`<button class="btn btn-ghost btn-sm" data-action="deleteActiveApp" style="color:var(--bad)" ${state.saving?"disabled":""}>Delete</button>`:""}
+        </div>
+      </div>
+    </div>
+  </div>
+  ${state.dbIds.applicationId?`<div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+      <h3 style="margin:0">Application history (${state.appHistory.length})</h3>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="dash-status-select" style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--line);font-size:13px;background:#FFFEFA">
+          ${["SUBMITTED","UNDER_REVIEW","SCORED","APPROVED","REJECTED"].map(st=>`<option value="${st}" ${state.dbIds.applicationStatus===st?"selected":""}>${st}</option>`).join("")}
+        </select>
+        <button class="btn btn-ghost btn-sm" data-action="updateAppStatus" ${state.saving?"disabled":""}>Update status</button>
+      </div>
+    </div>
+    ${state.appHistory.length?`<div class="table-scroll"><table class="dtable">
+      <thead><tr><th>ID</th><th>Action</th><th>Previous</th><th>New</th><th>Timestamp</th></tr></thead>
+      <tbody>${state.appHistory.map(h=>`<tr>
+        <td class="num">#${h.historyId}</td>
+        <td>${esc(h.actionDescription)}</td>
+        <td class="mono">${esc(h.previousStatus||"—")}</td>
+        <td class="mono">${esc(h.newStatus)}</td>
+        <td class="mono" style="font-size:11.5px">${esc(h.actionTimestamp||"")}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>`:`<p style="font-size:13px;color:var(--ink-soft);margin:0">No history entries yet.</p>`}
+  </div>`:""}`;
+}
+
+/* ===== Improve plan engine ===== */
+const cloneD = d => JSON.parse(JSON.stringify(d));
+const roundTo = (n,step) => Math.round(n/step)*step;
+const foirTxt = r => Math.round(r.metrics.foir*100)+"% FOIR";
+const MAX_TENURE = { personal:7, education:10, auto:7, home:30 };
+
+const LEVERS = [
+  { id:"dpd12", m:12, title:"Let the recent delinquency age out",
+    how:"Twelve clean months push the late payment out of the 12-month window. Put every EMI on auto-debit so nothing slips again.",
+    applies:d=>Number(d.maxDpd12m)>0, mutate:d=>{ d.maxDpd12m=0; },
+    show:(r,d)=>d.maxDpd12m+" days DPD (12m)" },
+  { id:"dpd24", m:24, title:"Clear the 24-month delinquency window",
+    how:"A long DPD in the 24-month window keeps capping the score. Only time and a clean record remove it.",
+    applies:d=>Number(d.maxDpd24m)>60, mutate:d=>{ d.maxDpd24m=0; },
+    show:(r,d)=>d.maxDpd24m+" days DPD (24m)" },
+  { id:"bounce", m:6, title:"Zero EMI bounces for six months",
+    how:"Keep one EMI of buffer above the debit date and turn on low-balance alerts. Six clean months reset the count.",
+    applies:d=>Number(d.emiBounces6m)>0, mutate:d=>{ d.emiBounces6m=0; },
+    show:(r,d)=>d.emiBounces6m+" bounces / 6m" },
+  { id:"loancut", m:0, title:"Trim the ask by 20%",
+    how:"A smaller loan lowers EMI and FOIR, and lifts liquid coverage and LTV in one move.",
+    applies:d=>Number(d.loanAmount)>=200000, mutate:d=>{ d.loanAmount=roundTo(Number(d.loanAmount)*0.8,10000); },
+    note:(a,b)=>"Borrow "+fmtINR(a.loanAmount-b.loanAmount)+" less — fund it from savings or a larger down payment.", show:foirTxt },
+  { id:"rightsize", m:0, title:"Right-size the loan to what FOIR allows",
+    how:"The file is over the FOIR ceiling. Sizing the loan so total obligations sit about 5 points under the ceiling is the fastest way out of the cap.",
+    applies:d=>{ const r=runUnderwriting(d); return r.metrics.foir>r.metrics.foirCeiling; },
+    mutate:d=>{ const ceil=FOIR_CEILING[d.loanType]-0.05; let L=Number(d.loanAmount); const inc=resolveCoApplicant(d).blendedIncome;
+      while(L>50000){ const e=computeEMI(L,Number(d.interestRate),Number(d.tenureYears)); if((existingFixed(d)+e)/inc<=ceil) break; L-=10000; }
+      d.loanAmount=Math.max(50000,L); },
+    note:(a,b)=>"Borrow "+fmtINR(a.loanAmount-b.loanAmount)+" less. If obligations alone are over the ceiling, no loan size will clear it.", show:foirTxt },
+  { id:"emi", m:2, title:"Pre-close or shrink an existing loan",
+    how:"Closing the smallest running loan (or balance-transferring to a lower EMI) frees monthly cash flow directly.",
+    applies:d=>Number(d.existingEMI)>=3000, mutate:d=>{ d.existingEMI=roundTo(Number(d.existingEMI)*0.5,500); d.activeLoansCount=Math.max(0,Number(d.activeLoansCount)-1); },
+    note:(a,b)=>"Frees about "+fmtINR(a.existingEMI-b.existingEMI)+" a month.", show:foirTxt },
+  { id:"coapp", m:1, title:"Add a policy-clean co-applicant",
+    how:"A co-applicant with a clean record adds 80% of their income and blends their bureau score into yours.",
+    applies:d=>!d.hasCoApplicant && isClean(d.creditScore,d.defaultHistory),
+    mutate:d=>{ d.hasCoApplicant=true; d.coApplicant={ monthlyIncome:roundTo(assessedMonthlyIncome(d)*0.5,5000), creditScore:720, defaultHistory:"none" }; },
+    note:(a,b)=>"Assumes a co-applicant earning about "+fmtINR(b.coApplicant.monthlyIncome)+"/month with a 720 bureau score.", show:foirTxt },
+  { id:"tenure", m:0, title:"Stretch the tenure a little",
+    how:"A longer tenure lowers the EMI, which eases FOIR and the ABB-to-EMI test. It costs more interest over time.",
+    applies:d=>Number(d.tenureYears)<(MAX_TENURE[d.loanType]||7),
+    mutate:d=>{ d.tenureYears=Math.min(MAX_TENURE[d.loanType]||7, Number(d.tenureYears)+2); },
+    note:(a,b,ra,rb)=>"Trade-off: about "+fmtINR(rb.metrics.totalInterest-ra.metrics.totalInterest)+" more interest overall.",
+    show:(r,d)=>foirTxt(r)+" · "+d.tenureYears+"y" },
+  { id:"util", m:1, title:"Pay card outstanding down to 25%",
+    how:"Utilisation is scored in bands; under 30% is the top band and above 70% triggers a flat penalty.",
+    applies:d=>Number(d.creditCardLimit)>0 && Number(d.creditCardOutstanding)/Number(d.creditCardLimit)>0.30,
+    mutate:d=>{ d.creditCardOutstanding=roundTo(Number(d.creditCardLimit)*0.25,1000); },
+    note:(a,b)=>"Needs about "+fmtINR(a.creditCardOutstanding-b.creditCardOutstanding)+" paid toward the card.",
+    show:(r,d)=>Math.round(r.metrics.utilization*100)+"% utilised" },
+  { id:"liquid", m:3, title:"Park surplus in FDs / liquid funds",
+    how:"Liquid coverage is (savings + MF + FD) ÷ loan. Getting to 30% moves this factor up two bands.",
+    applies:d=>liquidAssets(d)<0.30*Number(d.loanAmount),
+    mutate:d=>{ d.fixedDeposits=Number(d.fixedDeposits)+Math.ceil((0.30*Number(d.loanAmount)-liquidAssets(d))/10000)*10000; },
+    note:(a,b)=>"Needs about "+fmtINR(b.fixedDeposits-a.fixedDeposits)+" more in liquid holdings.",
+    show:(r)=>"LACR "+Math.round(r.metrics.lacr*100)+"%" },
+  { id:"abb", m:3, title:"Hold average balance at 3× the EMI",
+    how:"Banks look for roughly three months of EMI as the six-month average balance. Route salary and savings through this account.",
+    applies:d=>Number(d.averageBankBalance)<3*computeEMI(Number(d.loanAmount),Number(d.interestRate),Number(d.tenureYears)),
+    mutate:d=>{ d.averageBankBalance=Math.ceil(3*computeEMI(Number(d.loanAmount),Number(d.interestRate),Number(d.tenureYears))/1000)*1000; },
+    note:(a,b)=>"Target average balance: about "+fmtINR(b.averageBankBalance)+".",
+    show:(r)=>"ABB "+r.metrics.abbRatio.toFixed(1)+"× EMI" },
+  { id:"inq", m:6, title:"Pause new credit applications",
+    how:"Each hard inquiry in the last six months lowers this factor. Sit out 3–6 months before you apply.",
+    applies:d=>Number(d.creditInquiries6m)>1, mutate:d=>{ d.creditInquiries6m=0; },
+    show:(r,d)=>d.creditInquiries6m+" inquiries / 6m" },
+  { id:"credit", m:4, title:"Lift the bureau score by about 40 points",
+    how:"Pay on time, keep utilisation low and dispute any bureau errors. About 40 points is a realistic 3–6 month gain.",
+    applies:d=>Number(d.creditScore)<780, mutate:d=>{ d.creditScore=Math.min(900,Number(d.creditScore)+40); },
+    show:(r)=>"Score "+r.metrics.blendedCredit },
+  { id:"ltv", m:1, title:"Raise the down payment to ease LTV",
+    how:"Lowering the loan against the same collateral takes LTV comfortably inside the class cap.",
+    applies:d=>{ const l=ltvInputs(d); return l.applicable && l.ltv>0.70*l.maxLtv; },
+    mutate:d=>{ const l=ltvInputs(d); d.loanAmount=Math.floor(0.70*l.maxLtv*l.effective/10000)*10000; },
+    note:(a,b)=>"Down payment goes up by about "+fmtINR(a.loanAmount-b.loanAmount)+".",
+    show:(r)=>r.metrics.ltv!=null?"LTV "+Math.round(r.metrics.ltv*100)+"%":"LTV n/a" }
+];
+const MAIN_BANDS = [ {name:"Fair",min:40}, {name:"Good",min:62}, {name:"Excellent",min:80} ];
+function monthsLabel(m){ return m===0?"At application": m<=1?"Within a month": m+" months"; }
+function speedTag(m){ return m<=1?"Quick win": m<=6?"Short term":"Long haul"; }
+
+function buildPlan(d){
+  const base = runUnderwriting(d);
+  if(base.score>=95) return { base, levers:[], ladder:[], final:base, finalData:d };
+  const levers = [];
+  LEVERS.forEach(lv=>{
+    if(!lv.applies(d)) return;
+    const after = cloneD(d); lv.mutate(after);
+    if(JSON.stringify(after)===JSON.stringify(d)) return;
+    const r = runUnderwriting(after);
+    const lift = r.score-base.score;
+    const cleared = base.hardStops.length - r.hardStops.length;
+    const prog = r.metrics.afterEtb - base.metrics.afterEtb;
+    if(lift<=0 && cleared<=0 && prog<=0.5) return;
+    levers.push({ id:lv.id, def:lv, after, r, lift, cleared, m:lv.m,
+      impact: (cleared>0||lift>=8)?"High":(lift>=3?"Medium":"Low"),
+      note: lv.note ? lv.note(d,after,base,r) : "" });
+  });
+  levers.sort((a,b)=> (b.cleared-a.cleared) || (b.lift-a.lift) || (a.m-b.m));
+  // greedy ladder on cumulative data
+  const ladder = []; let cur = cloneD(d); let curR = base; let pool = levers.slice();
+  while(pool.length){
+    let best=null;
+    pool.forEach(lv=>{
+      const t = cloneD(cur); lv.def.mutate(t);
+      const r = runUnderwriting(t);
+      const gain = r.score-curR.score, cl = curR.hardStops.length-r.hardStops.length;
+      const pr = r.metrics.afterEtb - curR.metrics.afterEtb;
+      if(gain<=0 && cl<=0 && pr<=0.5) return;
+      if(!best || gain>best.gain || (gain===best.gain && cl>best.cl) || (gain===best.gain && cl===best.cl && pr>best.pr)) best={lv,t,r,gain,cl,pr};
+    });
+    if(!best) break;
+    ladder.push({ id:best.lv.id, title:best.lv.def.title, m:best.lv.m, gain:best.gain, cleared:best.cl, score:best.r.score });
+    cur = best.t; curR = best.r; pool = pool.filter(x=>x.id!==best.lv.id);
+  }
+  return { base, levers, ladder, final:curR, finalData:cur };
+}
+function projectedData(plan){
+  let cur = cloneD(state.data);
+  plan.ladder.forEach(st=>{ if(state.improveDone[st.id]){ LEVERS.find(l=>l.id===st.id).mutate(cur); } });
+  return cur;
+}
+
+function renderImproveTab(){
+  const plan = buildPlan(state.data);
+  const { base, levers, ladder, final } = plan;
+  const done = state.improveDone;
+  const nDone = ladder.filter(s=>done[s.id]).length;
+  const projData = projectedData(plan);
+  const proj = runUnderwriting(projData);
+  const hasPick = nDone>0;
+  const shown = hasPick ? proj : final;
+
+  const autoTarget = base.score<62 ? 62 : 80;
+  const target = state.improveTarget || autoTarget;
+  const targetName = target>=80?"Excellent":"Good";
+  let verdict;
+  if(base.score>=target){
+    verdict = `<b>Already at ${targetName}.</b> The plan below protects the score and may lift pricing.`;
+  } else {
+    const idx = ladder.findIndex(s=>s.score>=target);
+    if(idx>=0){
+      const months = Math.max.apply(null, ladder.slice(0,idx+1).map(s=>s.m));
+      verdict = `<b>${targetName} is reachable in ${idx+1} action${idx?"s":""}</b>, about ${months===0?"at application time":months+" month"+(months>1?"s":"")} if you work them in the order shown.`;
+    } else if(ladder.length){
+      verdict = `<b>These actions reach ${final.score}, ${target-final.score} short of ${targetName}.</b> The rest is structural (see "What these actions cannot fix").`;
+    } else {
+      verdict = `<b>No single action moves the score.</b> The blockers below need time or a different structure.`;
+    }
+  }
+
+  const bandMarks = `<div class="mk" style="left:40%"></div><div class="mk" style="left:62%"></div><div class="mk" style="left:80%"></div>`;
+  const bandLabels = `<div class="track-labels"><span style="left:40%">Fair 40</span><span style="left:62%">Good 62</span><span style="left:80%">Excellent 80</span></div>`;
+
+  const hero = `
+  <div class="card imp-hero">
+    <div class="imp-top">
+      <div class="imp-num"><span class="lbl">Today</span><b>${base.score}</b><span class="chance-pill ${base.category}">${base.category}</span></div>
+      <div class="imp-arrow">→</div>
+      <div class="imp-num"><span class="lbl">${hasPick?"With your "+nDone+" selected action"+(nDone>1?"s":""):"If every action is done"}</span><b class="up">${shown.score}</b><span class="chance-pill ${shown.category}">${shown.category}</span></div>
+      <div class="imp-actions">
+        <button class="btn btn-ghost btn-sm" data-action="${nDone===ladder.length&&ladder.length?"clearPlan":"selectAll"}">${nDone===ladder.length&&ladder.length?"Clear selection":"Select all"}</button>
+        <button class="btn btn-primary btn-sm" data-action="tryPlan" ${hasPick?"":"disabled style=\"opacity:.5;cursor:not-allowed\""}>Test plan in What-if</button>
+      </div>
+    </div>
+    <div class="score-track"><div class="proj" style="width:${shown.score}%"></div><div class="base" style="width:${base.score}%"></div>${bandMarks}</div>
+    ${bandLabels}
+    <div class="imp-target">
+      <span style="font-weight:600">Target</span>
+      <button class="chip-toggle ${target===62?"on":""}" data-action="setTarget" data-val="62">Good · 62+</button>
+      <button class="chip-toggle ${target===80?"on":""}" data-action="setTarget" data-val="80">Excellent · 80+</button>
+      <span class="verdict">${verdict}</span>
+    </div>
+  </div>`;
+
+  const reachIdx = base.score>=target ? -1 : ladder.findIndex(s=>s.score>=target);
+  const ladderHtml = ladder.length ? `
+    <div class="ladder-row" style="grid-template-columns:26px 1fr 56px"><span class="sn" style="background:var(--line);color:var(--ink-soft)">0</span><div><div class="lt">Today<small>Current file</small></div><div class="lbar"><i style="width:${base.score}%"></i><span class="mk" style="left:62%"></span><span class="mk" style="left:80%"></span></div></div><div class="sc">${base.score}</div></div>
+    ${ladder.map((st,i)=>{
+      const prev = i===0?base.score:ladder[i-1].score;
+      const on = !!done[st.id];
+      return `<div class="ladder-row ${i===reachIdx?"reach":""} ${hasPick&&!on?"off":""}">
+        <span class="sn">${i+1}</span>
+        <div><div class="lt">${st.title}<small>${monthsLabel(st.m)}${st.cleared>0?" · clears a hard-stop":""}</small></div>
+          <div class="lbar"><i style="width:${prev}%"></i><i class="gain" style="left:${prev}%;width:${Math.max(0,st.score-prev)}%"></i><span class="mk" style="left:62%"></span><span class="mk" style="left:80%"></span></div></div>
+        <div class="sc">${st.score}<em>${st.gain>0?"+"+st.gain:"builds"}</em></div>
+      </div>`;
+    }).join("")}` : `<p style="font-size:13px;color:var(--ink-soft);margin:0">No quantified levers apply to this file.</p>`;
+
+  const actCard = lv=>{
+    const on = !!done[lv.id];
+    const inLadder = ladder.some(s=>s.id===lv.id);
+    return `<div class="act ${on?"done":""}">
+      <button class="act-check" data-action="toggleDone" data-id="${lv.id}" aria-label="Mark as part of plan" ${inLadder?"":"disabled style=\"opacity:.4\""}>✓</button>
+      <div class="act-body">
+        <div class="ph"><h4>${lv.def.title}</h4><span class="lift ${lv.lift>0?"":"zero"}">${lv.lift>0?"+"+lv.lift+" pts":"builds toward"}</span></div>
+        <div class="act-meta"><span class="impact-tag ${lv.impact}">${lv.impact}</span><span class="time-pill">${speedTag(lv.m)} · ${monthsLabel(lv.m)}</span></div>
+        <p>${lv.def.how}</p>
+        <div class="ba"><span class="from">${lv.def.show(base,state.data)}</span><span class="ar">→</span><span class="to">${lv.def.show(lv.r,lv.after)}</span></div>
+        ${lv.note?`<div class="note">${lv.note}</div>`:""}
+        <button class="try" data-action="trySingle" data-id="${lv.id}">Try this alone in What-if →</button>
+      </div></div>`;
+  };
+
+  // What the levers cannot fix
+  const blockedList = final.hardStops.map(h=>`<div class="blocked"><b>${h.label}</b>${h.trigger}</div>`).join("");
+  const structural = buildRecommendations(state.data).filter(r=>["Strengthen profile stability","Shorten tenor to working life","Document more income","Deepen the bank relationship"].includes(r.title));
+  const structHtml = structural.map(r=>`<div class="priority-card"><div class="ph"><h4>${r.title}</h4><span class="impact-tag ${r.impact}">${r.impact}</span></div><p>${r.body}</p></div>`).join("");
+  const limits = (blockedList||structHtml) ? `
+    <div class="card" style="margin-top:16px"><h3>What these actions cannot fix<span class="sub">Still in force after every action above is done</span></h3>
+      ${blockedList}${structHtml}
+    </div>` : "";
+
+  return `
+  <div class="main-head"><div><div class="kicker">Quantified by the engine</div><h1>Improve the file</h1>
+    <p>Every action below was re-run through the underwriting engine on your actual numbers, so the point gains are real, not estimates.</p></div></div>
+  ${hero}
+  <div class="grid2">
+    <div class="card"><h3>Path to target<span class="sub">Best order, each step built on the last</span></h3>${ladderHtml}</div>
+    <div class="card"><h3>How to use this</h3>
+      <p style="font-size:13px;color:var(--ink-soft);line-height:1.6;margin:0 0 10px">Tick the actions you can actually take. The projected score above updates instantly.</p>
+      <p style="font-size:13px;color:var(--ink-soft);line-height:1.6;margin:0 0 10px">Quick wins (at application or within a month) can be done before you apply. Long hauls need time, so plan the re-apply date around them.</p>
+      <p style="font-size:13px;color:var(--ink-soft);line-height:1.6;margin:0">Use <b>Test plan in What-if</b> to fine-tune amounts with the sliders.</p>
+    </div>
+  </div>
+  <div style="margin-top:16px"><h3 style="font-size:14.5px;margin:0 0 12px;font-weight:600">Actions, ranked by score impact (${levers.length})</h3>
+    <div class="act-grid">${levers.map(actCard).join("")||`<div class="card">No quantified actions apply.</div>`}</div>
+  </div>
+  ${limits}`;
+}
+
+function renderSimulatorTab(){
+  if(!state.simulator) state.simulator = Object.assign({}, state.data, { coApplicant: Object.assign({}, state.data.coApplicant), etbProducts: state.data.etbProducts.slice() });
+  const s = state.simulator;
+  const r = runUnderwriting(s);
+  const base = runUnderwriting(state.data);
+  const delta = r.score - base.score;
+  const amort = state.showAmort ? buildAmortization(Number(s.loanAmount), Number(s.interestRate), Number(s.tenureYears)) : null;
+  const liquid = Number(s.savingsBalance)+Number(s.mutualFunds)+Number(s.fixedDeposits);
+  return `
+  <div class="main-head"><div><div class="kicker">Live recompute</div><h1>What-if simulator</h1>
+    <p>Every slider re-runs weights, penalties, ETB multipliers and hard-stops.</p></div>
+    <button class="btn btn-ghost btn-sm" data-action="resetSim">Reset to file</button></div>
+  <div class="grid3">
+    <div class="card"><h3>Adjust the file</h3>
+      ${slider("s-loanAmount","Loan amount",fmtINR(s.loanAmount),s.loanAmount,100000,8000000,50000,"1L","80L")}
+      ${slider("s-tenureYears","Tenure",s.tenureYears+" yrs",s.tenureYears,1,30,1,"1","30")}
+      ${slider("s-existingEMI","Existing EMI",fmtINR(s.existingEMI),s.existingEMI,0,80000,1000,"0","80K")}
+      ${slider("s-monthlyRent","Rent",fmtINR(s.monthlyRent),s.monthlyRent,0,80000,1000,"0","80K")}
+      ${slider("s-creditScore","Bureau score",String(s.creditScore),s.creditScore,300,900,5,"300","900")}
+      ${slider("s-liquid","Liquid assets",fmtINR(liquid),liquid,0,5000000,25000,"0","50L")}
+      ${slider("s-averageBankBalance","Average bank balance",fmtINR(s.averageBankBalance),s.averageBankBalance,0,300000,2000,"0","3L")}
+    </div>
+    <div class="card" style="text-align:center">
+      <h3 style="text-align:left">Impact</h3>
+      ${gaugeSVG(r.score,148,11)}
+      <div style="margin-top:-18px"><span class="chance-pill ${r.category}">${r.category} chance</span></div>
+      <p style="margin:12px 0 0;font-size:13px">${delta===0?`<span style="color:var(--ink-soft)">No change from saved file</span>`: delta>0?`<span class="delta-up">+${delta} vs saved file</span>`:`<span class="delta-down">${delta} vs saved file</span>`}</p>
+      ${r.hardStops.length?`<div class="hint" style="color:var(--bad);text-align:left;margin-top:10px">${r.hardStops.length} hard-stop(s) still active in this scenario.</div>`:""}
+      <div style="text-align:left;margin-top:14px">
+        <div class="summary-row"><span class="sk">FOIR</span><span class="sv">${Math.round(r.metrics.foir*100)}%</span></div>
+        <div class="summary-row"><span class="sk">LACR</span><span class="sv">${Math.round(r.metrics.lacr*100)}%</span></div>
+        <div class="summary-row"><span class="sk">ABB / EMI</span><span class="sv">${r.metrics.abbRatio.toFixed(1)}×</span></div>
+      </div>
+    </div>
+    <div class="card"><h3>EMI calculator</h3>
+      <div class="field"><label>Amount</label><input type="number" id="s-loanAmountNum" value="${s.loanAmount}"></div>
+      <div class="field"><label>Rate (%)</label><input type="number" step="0.1" id="s-interestRate" value="${s.interestRate}"></div>
+      <div class="field"><label>Tenure (years)</label><input type="number" id="s-tenureYearsNum" value="${s.tenureYears}"></div>
+      <div class="emi-hero"><div class="el">Monthly EMI</div><div class="ev mono">${fmtINR(r.metrics.emiNew)}</div></div>
+      <div class="summary-row"><span class="sk">Total interest</span><span class="sv">${fmtINR(r.metrics.totalInterest)}</span></div>
+      <div class="summary-row"><span class="sk">Total payment</span><span class="sv">${fmtINR(r.metrics.totalPayment)}</span></div>
+      <button class="btn btn-ghost btn-sm btn-block" style="margin-top:12px" data-action="toggleAmort">${state.showAmort?"Hide":"Show"} amortization</button>
+      <button class="btn btn-primary btn-sm btn-block" style="margin-top:8px" data-action="saveSimToDb" ${state.saving?"disabled":""}>${state.saving?"Saving…":"Save EMI scenario to MySQL"}</button>
+    </div>
+  </div>
+  ${renderApiNotice()}
+  ${amort?`<div class="card" style="margin-top:16px"><h3>Year-wise amortization</h3>
+    <div class="table-scroll"><table class="dtable"><thead><tr><th>Year</th><th>Principal</th><th>Interest</th><th>Balance</th></tr></thead>
+    <tbody>${amort.map(row=>`<tr><td>${row.year}</td><td class="num">${fmtINR(row.principalPaid)}</td><td class="num">${fmtINR(row.interestPaid)}</td><td class="num">${fmtINR(row.balance)}</td></tr>`).join("")}</tbody></table></div></div>`:""}`;
+}
+function slider(id,label,display,value,min,max,step,lo,hi){
+  return `<div class="slider-field"><div class="sh"><span>${label}</span><b class="mono">${display}</b></div>
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
+    <div class="range-minmax"><span>${lo}</span><span>${hi}</span></div></div>`;
+}
+
+function renderChecklistTab(){
+  const d = state.data;
+  const items = buildChecklist(d);
+  const emp = d.employmentType==="salaried" ? EMPLOYER_LABELS[d.employerCategory] : EMPLOYMENT_TYPE_LABELS[d.employmentType];
+  return `
+  <div class="main-head"><div><div class="kicker">Profile-specific, not generic</div><h1>Document checklist</h1>
+    <p>Generated from ${emp} and ${LOAN_TYPE_LABELS[d.loanType]}.</p></div></div>
+  <div class="card"><h3>Required pack (${items.length})</h3>
+    ${items.map(i=>`<div class="check-item"><div class="check-box"></div><span>${i}</span></div>`).join("")}
+  </div>`;
+}
+
+function renderMethodologyTab(){
+  const d = state.data;
+  const profile = WEIGHT_PROFILES[d.loanType];
+  const schema = JSON.stringify(APPLICATION_JSON_SCHEMA, null, 2);
+  return `
+  <div class="main-head"><div><div class="kicker">Full transparency</div><h1>v3 rule book</h1>
+    <p>Architecture, formulas, product weights, hard-stop matrix and the application JSON schema — no hidden logic.</p></div></div>
+  <div class="card" style="margin-bottom:16px"><h3>System architecture</h3>
+    <ol style="margin:0;padding-left:18px;color:var(--ink-soft);font-size:14px;line-height:1.7">
+      <li><b style="color:var(--ink)">Intake.</b> Six-step wizard captures identity, ETB/NTB, employment grid, FOIR inputs, facility + collateral, bureau and cash-flow hygiene.</li>
+      <li><b style="color:var(--ink)">Assessed income.</b> Salaried = monthly + other. Self-employed = 70% of monthly PAT. Unemployed = other income only.</li>
+      <li><b style="color:var(--ink)">Co-applicant overlay.</b> Blend 80% income / 35% bureau only if both parties have CS ≥ 550 and a clean default flag. Otherwise reject the mitigator — no linear average.</li>
+      <li><b style="color:var(--ink)">Ten factor scores.</b> Income, bureau, FOIR, profile stability, LACR, ABB/EMI, utilization, inquiries, age/tenure, haircut LTV.</li>
+      <li><b style="color:var(--ink)">Weighted sum</b> using the product profile, minus flat penalties, times the ETB multiplier, plus product-depth points.</li>
+      <li><b style="color:var(--ink)">Hard-stop caps</b> override the result. Lowest cap wins. Score is then banded Excellent → Rejected.</li>
+    </ol>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Formulas</h3>
+    ${FORMULAS.map(f=>`<div class="formula"><b>${f.name}</b><code>${f.expression}</code><div class="note">${f.note}</div></div>`).join("")}
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Weight profile — ${LOAN_TYPE_LABELS[d.loanType]} <span class="sub">Active book highlighted. Switch facility type in the wizard to see the other books.</span></h3>
+    <div class="table-scroll"><table class="dtable">
+      <thead><tr><th>Factor</th><th>Personal</th><th>Home</th><th>Auto</th><th>Education</th></tr></thead>
+      <tbody>${Object.keys(FACTOR_META).map(k=>`<tr>
+        <td>${FACTOR_META[k].label}</td>
+        ${["personal","home","auto","education"].map(lt=>`<td class="num" style="${lt===d.loanType?"font-weight:700;color:var(--brand)":""}">${WEIGHT_PROFILES[lt][k]>0?fmtPct(WEIGHT_PROFILES[lt][k]):"—"}</td>`).join("")}
+      </tr>`).join("")}</tbody>
+    </table></div>
+  </div>
+  <div class="grid2" style="margin-bottom:16px">
+    <div class="card"><h3>Hard-stop matrix</h3>
+      <div class="table-scroll"><table class="dtable"><thead><tr><th>ID</th><th>Trigger</th><th>Cap</th></tr></thead>
+      <tbody>${HARD_STOP_MATRIX.map(h=>`<tr><td class="num">${h.id}</td><td>${h.trigger}</td><td class="num">≤ ${h.cap}</td></tr>`).join("")}</tbody></table></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px"><h3>Collateral haircuts & max LTV</h3>
+        ${["financial","residential","commercial","vehicle"].map(k=>`<div class="summary-row"><span class="sk">${k}</span><span class="sv">haircut ${fmtPct(COLLATERAL_HAIRCUT[k])} · max ${fmtPct(MAX_LTV[k])}</span></div>`).join("")}
+      </div>
+      <div class="card"><h3>Score bands</h3>
+        ${SCORE_BANDS.map(b=>`<div class="summary-row"><span class="sk">${b.category}</span><span class="sv">${b.min}–${b.max}</span></div>`).join("")}
+      </div>
+    </div>
+  </div>
+  <div class="card"><h3>Application JSON schema</h3>
+    <pre class="schema">${esc(schema)}</pre>
+  </div>`;
+}
+
+function renderAssistantTab(){
+  const r = runUnderwriting(state.data);
+  const d = state.data;
+  if(state.chatLog.length===0){
+    state.chatLog.push({from:"bot", text:`Desk online. Score ${r.score}/100 (${r.category}). ${r.hardStops.length? r.hardStops.length+" hard-stop(s) active.":"No hard-stops."} Ask about FOIR, LACR, DPD, haircuts or the checklist.`});
+  }
+  const recs = buildRecommendations(d);
+  return `
+  <div class="main-head"><div><div class="kicker">Rule-based, keyword matched</div><h1>Underwriter desk</h1>
+    <p>Answers are generated from this file's scored metrics — no model, no API.</p></div></div>
+  <div class="chat-shell">
+    <div class="chat-window">
+      <div class="chat-head"><div class="chat-avatar">L</div><div><div class="cn">LoanWise desk</div><div class="cs">Rule-based · always on</div></div></div>
+      <div class="chat-body" id="chatBody">${state.chatLog.map(m=>`<div class="msg ${m.from}">${esc(m.text)}</div>`).join("")}</div>
+      <div class="chip-row">
+        <button class="chip" data-ask="why">Why is my score not higher?</button>
+        <button class="chip" data-ask="foir">Explain FOIR</button>
+        <button class="chip" data-ask="lacr">Explain LACR</button>
+        <button class="chip" data-ask="dpd">What about DPD?</button>
+        <button class="chip" data-ask="ltv">Haircut LTV</button>
+        <button class="chip" data-ask="docs">What documents do I need?</button>
+      </div>
+      <div class="chat-input"><input type="text" id="chatInput" placeholder="Type a question…"><button class="send-btn" data-action="sendChat">→</button></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px"><h3>This file</h3>
+        <div class="summary-row"><span class="sk">Income</span><span class="sv">${fmtINR(r.metrics.blendedIncome)}</span></div>
+        <div class="summary-row"><span class="sk">FOIR</span><span class="sv">${Math.round(r.metrics.foir*100)}%</span></div>
+        <div class="summary-row"><span class="sk">Bureau</span><span class="sv">${r.metrics.blendedCredit}</span></div>
+        <div class="summary-row"><span class="sk">Facility</span><span class="sv">${LOAN_TYPE_LABELS[d.loanType]}</span></div>
+      </div>
+      <div class="card"><h3>Top actions</h3>
+        <ul class="whats-list">${recs.slice(0,3).map(rc=>`<li>${rc.title}</li>`).join("")}</ul>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderFloatingWidget(){
+  if(state.fwLog.length===0){
+    state.fwLog.push({from:"bot", text:"Ask about FOIR, LACR, DPD, haircut LTV, or the co-applicant overlay — on any page."});
+  }
+  const launcher = `<button class="fw-launcher" data-action="fwToggle" aria-label="Open underwriter desk">${state.fwOpen?"×":"Desk"}</button>`;
+  if(!state.fwOpen) return launcher;
+  return `
+  <div class="fw-panel">
+    <div class="fw-head"><div class="fw-av">L</div><div><div class="fw-tt">Underwriter desk</div><div class="fw-st">Rule-based · v3</div></div><button class="fw-close" data-action="fwToggle">×</button></div>
+    <div class="fw-body" id="fwBody">${state.fwLog.map(m=>`<div class="fw-msg ${m.from}">${esc(m.text)}</div>`).join("")}</div>
+    <div class="fw-chip-row">
+      <button class="fw-chip" data-fwask="why">Why this score?</button>
+      <button class="fw-chip" data-fwask="foir">Explain FOIR</button>
+      <button class="fw-chip" data-fwask="lacr">LACR?</button>
+    </div>
+    <div class="fw-inputrow"><input type="text" id="fwInput" placeholder="Ask the desk…"><button class="fw-sendbtn" data-action="fwSend">→</button></div>
+  </div>${launcher}`;
+}
+
+function bindEvents(){
+  document.querySelectorAll("[data-action]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const action = el.getAttribute("data-action");
+      if(action==="start"){ state.view="form"; state.step=1; state.dbIds=LoanWiseApi.emptyDbIds(); state.appHistory=[]; state.apiNotice=null; render(); window.scrollTo(0,0); }
+      else if(action==="landing"){ state.view="landing"; state.apiNotice=null; render(); refreshBackendDirectory(); window.scrollTo(0,0); }
+      else if(action==="learn"){ state.view="dashboard"; state.dashTab="methodology"; render(); window.scrollTo(0,0); }
+      else if(action==="next"){ collectForm(); state.step = Math.min(6, state.step+1); state.apiNotice=null; render(); }
+      else if(action==="prev"){ collectForm(); state.step = Math.max(1, state.step-1); state.apiNotice=null; render(); }
+      else if(action==="submit"){ collectForm(); handleSaveToDatabase(true); }
+      else if(action==="saveToDb"){ handleSaveToDatabase(false); }
+      else if(action==="editInWizard"){ state.view="form"; state.step=1; state.apiNotice=null; render(); window.scrollTo(0,0); }
+      else if(action==="deleteActiveApp"){ if(state.dbIds.applicationId) handleDeleteApplication(state.dbIds.applicationId, true); }
+      else if(action==="updateAppStatus"){ handleUpdateApplicationStatus(); }
+      else if(action==="saveSimToDb"){ handleSaveSimulatorToDb(); }
+      else if(action==="refreshRecords"){ refreshBackendDirectory(); }
+      else if(action==="dismissNotice"){ state.apiNotice=null; render(); }
+      else if(action==="resetSim"){ state.simulator = Object.assign({}, state.data, { coApplicant: Object.assign({}, state.data.coApplicant), etbProducts: state.data.etbProducts.slice() }); render(); }
+      else if(action==="sendChat"){ sendChatMessage(); }
+      else if(action==="fwToggle"){ state.fwOpen = !state.fwOpen; render(); }
+      else if(action==="fwSend"){ sendFwMessage(); }
+      else if(action==="toggleCoApplicant"){ collectForm(); state.data.hasCoApplicant = !state.data.hasCoApplicant; render(); }
+      else if(action==="toggleAmort"){ state.showAmort = !state.showAmort; render(); }
+      else if(action==="toggleDone"){ const id=el.getAttribute("data-id"); state.improveDone[id]=!state.improveDone[id]; render(); }
+      else if(action==="setTarget"){ state.improveTarget=Number(el.getAttribute("data-val")); render(); }
+      else if(action==="selectAll"){ buildPlan(state.data).ladder.forEach(st=>state.improveDone[st.id]=true); render(); }
+      else if(action==="clearPlan"){ state.improveDone={}; render(); }
+      else if(action==="tryPlan"){ state.simulator = projectedData(buildPlan(state.data)); state.dashTab="simulator"; render(); window.scrollTo(0,0); }
+      else if(action==="trySingle"){ const lv=buildPlan(state.data).levers.find(l=>l.id===el.getAttribute("data-id")); if(lv){ state.simulator = lv.after; state.dashTab="simulator"; render(); window.scrollTo(0,0); } }
+    });
+  });
+  document.querySelectorAll("[data-tab]").forEach(el=>{
+    el.addEventListener("click", ()=>{ state.dashTab = el.getAttribute("data-tab"); render(); });
+  });
+  document.querySelectorAll("[data-set]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      collectForm();
+      const key = el.getAttribute("data-set");
+      const val = el.getAttribute("data-val");
+      state.data[key] = val;
+      if(key==="loanType" && !el.hasAttribute("data-keep-collateral")){
+        state.data.collateralType = COLLATERAL_FOR_LOAN[val];
+        if(state.data.collateralType==="none") state.data.collateralValue = 0;
+      }
+      render();
+    });
+  });
+  document.querySelectorAll("[data-coset]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      collectForm();
+      state.data.coApplicant[el.getAttribute("data-coset")] = el.getAttribute("data-val");
+      render();
+    });
+  });
+  document.querySelectorAll("[data-etb]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      collectForm();
+      const p = el.getAttribute("data-etb");
+      const on = state.data.etbProducts.includes(p);
+      state.data.etbProducts = on ? state.data.etbProducts.filter(x=>x!==p) : state.data.etbProducts.concat([p]);
+      render();
+    });
+  });
+  document.querySelectorAll("[data-sample]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const which = el.getAttribute("data-sample");
+      const src = which==="strong"?SAMPLE_STRONG: which==="self"?SAMPLE_SELF: SAMPLE_STRESSED;
+      state.data = JSON.parse(JSON.stringify(src));
+      state.dbIds = LoanWiseApi.emptyDbIds(); state.appHistory = []; state.apiNotice = null;
+      state.view="form"; state.step=1; state.simulator=null; state.chatLog=[]; state.improveDone={}; state.improveTarget=null;
+      render(); window.scrollTo(0,0);
+    });
+  });
+  document.querySelectorAll("[data-load-app]").forEach(el=>{
+    el.addEventListener("click", ()=> handleLoadApplication(Number(el.getAttribute("data-load-app")), "dashboard"));
+  });
+  document.querySelectorAll("[data-edit-app]").forEach(el=>{
+    el.addEventListener("click", ()=> handleLoadApplication(Number(el.getAttribute("data-edit-app")), "form"));
+  });
+  document.querySelectorAll("[data-del-app]").forEach(el=>{
+    el.addEventListener("click", ()=> handleDeleteApplication(Number(el.getAttribute("data-del-app")), false));
+  });
+  document.querySelectorAll("[data-new-loan]").forEach(el=>{
+    el.addEventListener("click", ()=> handleNewLoanForApplicant(Number(el.getAttribute("data-new-loan"))));
+  });
+  document.querySelectorAll("[data-del-applicant]").forEach(el=>{
+    el.addEventListener("click", ()=> handleDeleteApplicant(Number(el.getAttribute("data-del-applicant"))));
+  });
+  document.querySelectorAll("[data-ask]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const q = el.textContent;
+      state.chatLog.push({from:"user", text:q});
+      state.chatLog.push({from:"bot", text: botReply(q)});
+      render();
+    });
+  });
+  document.querySelectorAll("[data-fwask]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const q = el.textContent;
+      state.fwLog.push({from:"user", text:q});
+      state.fwLog.push({from:"bot", text: botReply(q)});
+      render();
+    });
+  });
+
+  bindInput("f-name","name"); bindInput("f-city","city");
+  ["age","etbVintageYears","currentJobYears","totalWorkTenureYears","monthlyIncome","otherIncome",
+   "businessVintageYears","annualTurnover","netProfitMargin","itrGrowthYoy",
+   "monthlyRent","dependents","existingEMI","creditCardEMI","otherFixedObligations","activeLoansCount",
+   "loanAmount","tenureYears","interestRate","collateralValue",
+   "creditInquiries6m","maxDpd12m","maxDpd24m","creditCardLimit","creditCardOutstanding",
+   "averageBankBalance","emiBounces6m","savingsBalance","mutualFunds","fixedDeposits"].forEach(k=>{
+    bindInput("f-"+k, k, true);
+  });
+  const ci = document.getElementById("f-coApplicantIncome");
+  if(ci) ci.addEventListener("input", ()=>{ state.data.coApplicant.monthlyIncome = Number(ci.value); });
+  const cs = document.getElementById("f-coApplicantCreditScore");
+  if(cs) cs.addEventListener("input", ()=>{ state.data.coApplicant.creditScore = Number(cs.value); });
+  const csRange = document.getElementById("f-creditScore");
+  if(csRange) csRange.addEventListener("input", ()=>{ state.data.creditScore = Number(csRange.value); const lbl=document.getElementById("creditScoreLabel"); if(lbl) lbl.textContent = csRange.value; });
+
+  ["loanAmount","tenureYears","existingEMI","monthlyRent","creditScore","averageBankBalance"].forEach(key=>{
+    const el = document.getElementById("s-"+key);
+    if(el) el.addEventListener("input", ()=>{ if(!state.simulator) state.simulator = Object.assign({}, state.data); state.simulator[key] = Number(el.value); render(); });
+  });
+  const liq = document.getElementById("s-liquid");
+  if(liq) liq.addEventListener("input", ()=>{
+    if(!state.simulator) state.simulator = Object.assign({}, state.data);
+    const n = Number(liq.value);
+    state.simulator.savingsBalance = Math.round(n*0.4);
+    state.simulator.mutualFunds = Math.round(n*0.35);
+    state.simulator.fixedDeposits = Math.round(n*0.25);
+    render();
+  });
+  const map = [["s-loanAmountNum","loanAmount"],["s-interestRate","interestRate"],["s-tenureYearsNum","tenureYears"]];
+  map.forEach(([id,key])=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener("input", ()=>{ if(!state.simulator) state.simulator = Object.assign({}, state.data); state.simulator[key] = Number(el.value); render(); });
+  });
+
+  const chatInput = document.getElementById("chatInput");
+  if(chatInput) chatInput.addEventListener("keydown", e=>{ if(e.key==="Enter") sendChatMessage(); });
+  const fwInput = document.getElementById("fwInput");
+  if(fwInput){ fwInput.addEventListener("keydown", e=>{ if(e.key==="Enter") sendFwMessage(); }); fwInput.focus(); }
+}
+function bindInput(id, key, numeric){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener("input", ()=>{ state.data[key] = numeric ? Number(el.value) : el.value; });
+}
+function collectForm(){
+  const map = {
+    "f-name":["name",false],"f-city":["city",false],"f-age":["age",true],
+    "f-etbVintageYears":["etbVintageYears",true],"f-currentJobYears":["currentJobYears",true],
+    "f-totalWorkTenureYears":["totalWorkTenureYears",true],"f-monthlyIncome":["monthlyIncome",true],
+    "f-otherIncome":["otherIncome",true],"f-businessVintageYears":["businessVintageYears",true],
+    "f-annualTurnover":["annualTurnover",true],"f-netProfitMargin":["netProfitMargin",true],
+    "f-itrGrowthYoy":["itrGrowthYoy",true],"f-monthlyRent":["monthlyRent",true],
+    "f-dependents":["dependents",true],"f-existingEMI":["existingEMI",true],
+    "f-creditCardEMI":["creditCardEMI",true],"f-otherFixedObligations":["otherFixedObligations",true],
+    "f-activeLoansCount":["activeLoansCount",true],"f-loanAmount":["loanAmount",true],
+    "f-tenureYears":["tenureYears",true],"f-interestRate":["interestRate",true],
+    "f-collateralValue":["collateralValue",true],"f-creditScore":["creditScore",true],
+    "f-creditInquiries6m":["creditInquiries6m",true],"f-maxDpd12m":["maxDpd12m",true],
+    "f-maxDpd24m":["maxDpd24m",true],"f-creditCardLimit":["creditCardLimit",true],
+    "f-creditCardOutstanding":["creditCardOutstanding",true],"f-averageBankBalance":["averageBankBalance",true],
+    "f-emiBounces6m":["emiBounces6m",true],"f-savingsBalance":["savingsBalance",true],
+    "f-mutualFunds":["mutualFunds",true],"f-fixedDeposits":["fixedDeposits",true]
+  };
+  Object.keys(map).forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    const [key, num] = map[id];
+    state.data[key] = num ? Number(el.value) : el.value;
+  });
+  const ci = document.getElementById("f-coApplicantIncome");
+  if(ci) state.data.coApplicant.monthlyIncome = Number(ci.value);
+  const cs = document.getElementById("f-coApplicantCreditScore");
+  if(cs) state.data.coApplicant.creditScore = Number(cs.value);
+}
+function sendChatMessage(){
+  const input = document.getElementById("chatInput");
+  if(!input || !input.value.trim()) return;
+  const text = input.value.trim();
+  state.chatLog.push({from:"user", text});
+  state.chatLog.push({from:"bot", text: botReply(text)});
+  render();
+}
+function sendFwMessage(){
+  const input = document.getElementById("fwInput");
+  if(!input || !input.value.trim()) return;
+  const text = input.value.trim();
+  state.fwLog.push({from:"user", text});
+  state.fwLog.push({from:"bot", text: botReply(text)});
+  render();
+}
+
+render();
+refreshBackendDirectory();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# Environment & credential files (never commit real secrets)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.properties
+credentials.json
+secrets.json
+*.secrets
+
+# Private keys & certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# Java build outputs & third-party JAR dependencies
+*.class
+out/
+backend/out/
+bin/
+target/
+build/
+backend/lib/*.jar
+
+# Local backups, logs, dumps & temporary files
+*.bak
+frontend/wise.html.bak
+*.log
+*.tmp
+*.temp
+*.dump
+*dump*.sql
+*backup*.sql
+
+# IDE & OS-generated files
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
