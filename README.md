@@ -1,149 +1,156 @@
-# LoanWise — Underwriting Engine v3
+# LoanWise — Loan Underwriting Engine v3
 
-**LoanWise** is a full-stack Project-Based Learning (PBL) loan eligibility underwriting and portfolio management application built with **Core Java 21**, **JDBC**, **MySQL 8**, and an interactive **HTML/CSS/JavaScript** frontend.
+**LoanWise** is a full-stack loan eligibility and underwriting web application built with **Core Java 21**, **JDBC**, **MySQL 8**, and **HTML/CSS/JavaScript** (no Spring Boot or ORM frameworks).
 
----
-
-## 1. Problem Statement & Objective
-
-### Problem Statement
-Manual retail loan pre-screening often relies on opaque rules or basic Debt-to-Income (DTI) checks that ignore household rent, dependent cost-of-living, bank bounce hygiene, liquid asset coverage, collateral haircuts, and co-applicant credit quality. Furthermore, standalone static calculators do not persist applicant profiles, loan facilities, underwriting snapshots, EMI schedules, or status audit trails.
-
-### Objective
-Build a transparent, deterministic loan underwriting system (`v3`) backed by a relational MySQL 8 database and a framework-free Core Java 21 REST API server so applicant profiles, loan applications, underwriting decisions, EMI calculations, and lifecycle audit histories are stored, queried, updated, and managed reliably.
+It lets you enter borrower details, calculate a transparent `v3` credit underwriting score and monthly EMI, and save, view, edit, or delete loan applications in MySQL.
 
 ---
 
-## 2. Main Features
+## Key Features
 
-- **6-Step Underwriting Wizard:** Captures applicant identity & ETB/NTB bank relationship, salaried/self-employed/unemployed income details, household FOIR & co-applicant inputs, loan facility & collateral details, and bureau/cash-flow metrics.
-- **Deterministic Underwriting Engine v3:** Computes 10 weighted factor scores, flat penalties, ETB multipliers/bonuses, haircut LTV, FOIR with dependent COL, and 12 hard-stop caps with full methodology transparency.
-- **MySQL Persistence & Portfolio Management:** Create, view, edit, and delete applicants and loan applications directly from the UI, with automatic persistence across all 8 database tables.
-- **Improvement Plan & What-If / EMI Simulator:** Quantifies actionable score-improvement levers, offers live slider recomputation with year-wise amortization, and saves EMI scenarios to MySQL.
-- **Append-Only Application History:** Tracks status transitions (`SUBMITTED`, `UNDER_REVIEW`, `SCORED`, `APPROVED`, `REJECTED`) and key actions in a chronological audit log.
-- **Profile-Specific Document Checklist & Visual Desk UI:** Generates tailored KYC/income/collateral checklists and preserves the existing rule-based visual Desk panel.
+- **6-Step Loan Wizard:** Collects applicant profile, employment/income, household expenses & co-applicant info, loan & collateral details, and credit bureau/cash-flow metrics.
+- **Transparent `v3` Underwriting Score:** Scores 10 weighted credit factors, applies policy rules/caps, and clearly explains why an application is approved, borderline, or rejected.
+- **EMI & What-If Simulator:** Computes monthly EMI, total interest, and year-wise repayment schedule, and lets you test how changes affect eligibility.
+- **Full MySQL Persistence:** Stores applicants, loans, financial profiles, underwriting results, EMI calculations, and an append-only status audit log across 8 tables.
+- **Portfolio Management:** View saved loan files from the dashboard, reload them into the wizard, edit them, or delete test records.
+- **Rule-Based Desk Panel:** Includes a visual-only assistant panel in the dashboard UI (no external AI API).
 
 ---
 
-## 3. Technology Stack
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript (`frontend/wise.html`, `frontend/js/api.js`) |
-| **Backend Runtime** | Core Java 21 (Microsoft OpenJDK `21.0.12.1`) |
-| **HTTP Server** | Built-in `com.sun.net.httpserver.HttpServer` (no Spring Boot) |
-| **JSON Processing** | Custom zero-dependency Core Java parser/serializer (`JsonUtil.java`) |
-| **Database Connectivity** | JDBC (`java.sql.*`) with `mysql-connector-j-26.10.0.jar` (no DAO/ORM) |
-| **Database** | MySQL 8 (`InnoDB`, `utf8mb4`, `JSON`, `CHECK` constraints) |
+| **Backend** | Core Java 21 + built-in `com.sun.net.httpserver.HttpServer` |
+| **JSON** | Custom zero-dependency Java JSON parser/serializer (`JsonUtil.java`) |
+| **Database** | MySQL 8 + JDBC (`mysql-connector-j-*.jar`) |
 
 ---
 
-## 4. System Architecture
+## How It Works
 
 ```text
-Browser (http://127.0.0.1:5500/wise.html + js/api.js)
-        │  REST / JSON over HTTP (CORS enabled)
-        ▼
-Core Java HttpServer (http://localhost:8080/api)
-        │  ApiRouter -> BaseApiHandler -> 8 Module Handlers
-        ▼
-Service Layer (loanwise.service.*)
-        │  Validation Services + Direct PreparedStatement JDBC
-        ▼
-DatabaseConnection (loanwise.config) ──▶ MySQL 8 (`loanwise`, 8 tables)
+Browser (http://127.0.0.1:5500/wise.html)
+   │  fetch() JSON over HTTP
+   ▼
+Core Java API Server (http://localhost:8080/api)
+   │  ApiRouter -> 8 Module Handlers -> Services & Validators -> JDBC
+   ▼
+MySQL 8 Database (`loanwise` - 8 tables)
 ```
 
 ---
 
-## 5. Database Overview (`database/loanwise.sql`)
-
-| Table | Purpose | Key Relationships |
-|---|---|---|
-| `applicants` | Borrower profile & ETB metadata | `1 → N` with `loan_applications` |
-| `loan_applications` | Requested facility, collateral & status | FK `applicant_id → applicants` |
-| `employment_details` | Salaried / self-employed income metrics | `UNIQUE` FK `application_id → loan_applications` |
-| `financial_details` | Household FOIR & co-applicant details | `UNIQUE` FK `application_id → loan_applications` |
-| `bureau_cashflow_details` | Bureau score, DPD, card utilization, ABB & liquidity | FK `application_id → loan_applications` |
-| `underwriting_results` | `v3` score, category & JSON breakdowns | FK `application_id → loan_applications` |
-| `emi_calculations` | EMI, total interest & total payment | FK `application_id → loan_applications` |
-| `application_history` | Append-only status & action audit log | FK `application_id → loan_applications` |
-
----
-
-## 6. Java Backend & REST API Overview
-
-- **Models (`loanwise.model`):** 8 POJOs matching the 8 SQL tables (`Applicant`, `LoanApplication`, `EmploymentDetails`, `FinancialDetails`, `BureauCashflowDetails`, `UnderwritingResult`, `EmiCalculation`, `ApplicationHistory`).
-- **Validators (`loanwise.service.*ValidationService`):** Enforce required fields, numeric bounds, enum values, and co-applicant rules.
-- **JDBC Services (`loanwise.service.*Service`):** 8 service classes executing parameterized `PreparedStatement` queries directly via `DatabaseConnection.getConnection()`.
-- **REST APIs (`loanwise.api.*`):**
-  - `/api/health`
-  - `/api/applicants`
-  - `/api/loan-applications`
-  - `/api/employment`
-  - `/api/financial`
-  - `/api/bureau-cashflow`
-  - `/api/underwriting`
-  - `/api/emi`
-  - `/api/application-history` (append-only)
-
----
-
-## 7. Project Folder Structure
+## Project Structure
 
 ```text
 LoanWise/
 ├── frontend/
-│   ├── wise.html
-│   ├── wise.html.bak
+│   ├── wise.html              # Main LoanWise UI & Underwriting Engine v3
 │   └── js/
-│       └── api.js
+│       └── api.js             # Frontend REST API client
 ├── backend/
-│   ├── src/
-│   │   └── loanwise/
-│   │       ├── Main.java
-│   │       ├── config/          (DatabaseConnection, DatabaseConnectionTest)
-│   │       ├── model/           (8 model classes)
-│   │       ├── service/         (8 JDBC services + 6 validators + helpers + tests)
-│   │       └── api/             (ApiServer, config, router, handlers, util)
-│   ├── lib/                     (mysql-connector-j-26.10.0.jar)
-│   ├── config/
-│   ├── API_ARCHITECTURE.md
-│   ├── API_TEST_REPORT.md
-│   ├── FRONTEND_INTEGRATION_REPORT.md
-│   ├── README.md
-│   ├── compile.bat
-│   └── run.bat
+│   ├── src/loanwise/
+│   │   ├── Main.java
+│   │   ├── config/            # DatabaseConnection (reads env vars / .env)
+│   │   ├── model/             # 8 Java POJO models
+│   │   ├── service/           # 8 JDBC service classes + validators
+│   │   └── api/               # HttpServer, router, and 8 REST handlers
+│   ├── lib/                   # Place mysql-connector-j-*.jar here (ignored by Git)
+│   ├── .env.example           # Sample DB config template
+│   ├── compile.bat            # Compiles backend Java sources
+│   └── run.bat                # Runs the API server (`run.bat api`)
 ├── database/
-│   └── loanwise.sql
-├── README.md
-├── PROJECT_SETUP_AND_EXECUTION.md
-├── PROJECT_DEMONSTRATION_GUIDE.md
-├── VIVA_QUESTIONS_AND_ANSWERS.md
-└── FINAL_PROJECT_AUDIT.md
+│   └── loanwise.sql           # MySQL 8 schema (8 tables)
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## 8. Quick Execution Instructions
+## Database Tables (`database/loanwise.sql`)
 
-See **[PROJECT_SETUP_AND_EXECUTION.md](PROJECT_SETUP_AND_EXECUTION.md)** for full setup details (including placing `mysql-connector-j-*.jar` in `backend/lib/`).
+| Table | What It Stores |
+|---|---|
+| `applicants` | Borrower name, PAN/phone/city, and bank relationship (ETB/NTB) |
+| `loan_applications` | Loan type, requested amount, tenure, collateral, and status |
+| `employment_details` | Salaried / self-employed income and work stability details |
+| `financial_details` | Household obligations, rent, dependents, and co-applicant info |
+| `bureau_cashflow_details` | Credit score, DPD, card utilization, average balance, and bounces |
+| `underwriting_results` | Final `v3` score, risk category, and factor breakdown JSON |
+| `emi_calculations` | Monthly EMI, interest rate, total interest, and total payable |
+| `application_history` | Append-only timeline of status changes and actions |
+
+---
+
+## REST API Endpoints (`http://localhost:8080/api`)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` | Check API server status |
+| `/api/applicants` | Create, read, update, delete applicants |
+| `/api/loan-applications` | Manage loan applications |
+| `/api/employment` | Manage employment records |
+| `/api/financial` | Manage financial & household records |
+| `/api/bureau-cashflow` | Manage credit bureau & cash-flow data |
+| `/api/underwriting` | Save and fetch underwriting results |
+| `/api/emi` | Save and fetch EMI calculations |
+| `/api/application-history` | Append and read audit history (append-only) |
+
+---
+
+## How to Run Locally (Windows)
+
+### 1. Prerequisites
+- **Java 21 JDK** (`java -version`, `javac -version`, `jwebserver -version`)
+- **MySQL 8** running on `localhost:3306`
+- **MySQL Connector/J** JAR placed inside `backend/lib/` (download the Platform Independent ZIP from [MySQL Downloads](https://dev.mysql.com/downloads/connector/j/) if missing)
+
+### 2. Create the MySQL Database
+Run `database/loanwise.sql` in MySQL:
 
 ```powershell
-# 1. Configure database environment variables (or copy backend/.env.example to backend/.env)
+cd "C:\Users\Lenovo\Desktop\New folder\LoanWise"
+Get-Content "database\loanwise.sql" -Raw | mysql -u root -p
+```
+
+### 3. Configure Database Credentials
+Never hardcode your password in code. Set environment variables in PowerShell (or copy `backend/.env.example` to a local git-ignored `backend/.env`):
+
+```powershell
 $env:LOANWISE_DB_URL = "jdbc:mysql://localhost:3306/loanwise"
 $env:LOANWISE_DB_USER = "root"
 $env:LOANWISE_DB_PASSWORD = "your_mysql_password"
+```
 
-# 2. Compile backend
+### 4. Compile & Start the Backend (Terminal 1)
+
+```powershell
 cd "C:\Users\Lenovo\Desktop\New folder\LoanWise\backend"
 .\compile.bat
-
-# 3. Start Java REST API server (Terminal 1)
 .\run.bat api
-
-# 4. Start frontend HTTP server (Terminal 2)
-jwebserver -b 127.0.0.1 -p 5500 -d "C:\Users\Lenovo\Desktop\New folder\LoanWise\frontend"
-
-# 5. Open in browser
-Start-Process "http://127.0.0.1:5500/wise.html"
 ```
+
+You should see `LoanWise API Server started` on `http://localhost:8080/api`. Keep this window open.
+
+### 5. Start the Frontend & Open in Browser (Terminal 2)
+
+```powershell
+jwebserver -b 127.0.0.1 -p 5500 -d "C:\Users\Lenovo\Desktop\New folder\LoanWise\frontend"
+```
+
+Then open **http://127.0.0.1:5500/wise.html** in your browser. Look for the green **`API Online · :8080`** status badge.
+
+Press `Ctrl + C` in both terminals to stop the servers.
+
+---
+
+## Quick Troubleshooting
+
+| Problem | Quick Fix |
+|---|---|
+| **`API Offline` badge in UI** | Make sure Terminal 1 is running `.\run.bat api` inside `backend\`. |
+| **MySQL connection error (`08S01`)** | Start the MySQL 8 Windows service (`Start-Service MySQL80`). |
+| **Access denied (`28000`)** | Check `$env:LOANWISE_DB_USER` and `$env:LOANWISE_DB_PASSWORD` (or `backend/.env`) and restart `.\run.bat api`. |
+| **Unknown database `loanwise` (`42000`)** | Run `database/loanwise.sql` in MySQL first. |
